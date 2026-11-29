@@ -16,7 +16,7 @@ export interface UserPluginInstallMetadata {
   metadata: Record<string, unknown>
 }
 
-export interface UpdatePolicyUserPluginInstallMetadata extends UserPluginInstallMetadata{
+export interface UpdatePolicyUserPluginInstallMetadata extends UserPluginInstallMetadata {
   releaseVersion: string
   releaseId: number
 }

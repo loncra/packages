@@ -1,22 +1,24 @@
 import {reactive, ref, type Ref} from 'vue'
-import {getEnumValue} from '@loncra/client/commons'
-import type {UserPluginInstallResult} from '@loncra/client/ai'
+import {getEnumValue, type IdValueMetadata} from '@loncra/client/commons'
 import {
+  AGENT_WORKSPACE_TYPE_VALUE,
   AI_SERVER_EXECUTION_CHANNEL,
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
   AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
   type ExecutionChannel,
   type PluginInstallGroup,
   type UserPluginRequestBody,
+  type UserPluginInstallResult,
+  type UserPluginSkillMetadata,
 } from '@loncra/client/ai'
 import type {AgentConversationRecord} from '../../conversation'
-import type {PluginCardRecord, PluginInstallForm, WorkspaceScopeOption} from '../types'
+import type {PluginCardRecord} from '../types'
 import {hasInstallForScope, scopeGroup} from './usePluginInstallActions'
 
 function workspaceScopeOf(
   row: UserPluginInstallResult | undefined,
   specified: UserPluginInstallResult[],
-): WorkspaceScopeOption {
+): number {
   if (row != null) {
     return getEnumValue(row.workspaceScope) === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
       ? AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
@@ -25,6 +27,37 @@ function workspaceScopeOf(
   return specified.length > 0
     ? AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
     : AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
+}
+
+export function workspaceRecordsOf(records: AgentConversationRecord[], ownership: number): AgentConversationRecord[] {
+  return records
+    .filter((item) => item.id != null && AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(item.type)))
+    .filter((item) => (getEnumValue(item.ownership) ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) === ownership)
+}
+
+function releaseVersionOf(install: UserPluginInstallResult): string | undefined {
+  return (install.metadata as UserPluginSkillMetadata).releaseVersion
+}
+
+function channelOfWorkspace(workspaces: Ref<AgentConversationRecord[]>, id: string): ExecutionChannel {
+  const kind = getEnumValue(workspaces.value.find((item) => item.id === id)?.metadata?.kind)
+  return kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT
+    ? AI_SERVER_EXECUTION_CHANNEL.CLIENT
+    : AI_SERVER_EXECUTION_CHANNEL.CLOUD
+}
+
+function workspaceEntryOf(options: {
+  installForm: UserPluginRequestBody
+  workspaces: Ref<AgentConversationRecord[]>
+  group: PluginInstallGroup | undefined
+  installPackage: PluginCardRecord | undefined
+  id: string
+}): IdValueMetadata<string, ExecutionChannel> {
+  const {installForm, workspaces, group, installPackage, id} = options
+  const scoped = group == null ? undefined : scopeGroup(group, installForm.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
+  const installRow = scoped?.workspaces.find((item) => String(item.workspace?.id) === id)
+  const releaseVersion = (installRow != null ? releaseVersionOf(installRow) : undefined) ?? installPackage?.latestVersion
+  return {id, value: channelOfWorkspace(workspaces, id), metadata: releaseVersion == null ? undefined : {releaseVersion}}
 }
 
 export function usePluginInstallForm(options: {
@@ -36,43 +69,54 @@ export function usePluginInstallForm(options: {
   const installPackage = ref<PluginCardRecord>()
   const installGroup = ref<PluginInstallGroup>()
   const ownershipLocked = ref<number>()
-  const installForm = reactive<PluginInstallForm>({
+  const installForm = reactive<UserPluginRequestBody>({
+    targetType,
+    packageId: 0,
+    scope: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER,
     workspaceScope: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL,
-    ownership: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER,
     workspaces: [],
-    workspaceVersions: {},
     metadata: {},
   })
 
-  function resetForm(ownership: number): void {
-    installForm.workspaceScope = AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
-    installForm.ownership = ownership
-    installForm.workspaces = []
-    installForm.workspaceVersions = {}
-    installForm.metadata = {}
+  function constructMetadata(
+    row: UserPluginInstallResult | undefined,
+    specified: UserPluginInstallResult[],
+  ): Record<string, unknown> {
+    const metadataRow = row ?? specified[0]
+    const metadata = {...(metadataRow?.metadata as Record<string, unknown> | undefined) ?? {}}
+    const latestVersion = installPackage.value?.latestVersion
+    if (row == null && latestVersion != null) {
+      metadata.releaseVersion = latestVersion
+    }
+    return metadata
   }
 
-  function prefillOwnershipForm(group: PluginInstallGroup, ownership: number): void {
-    const scoped = scopeGroup(group, ownership)
+  function constructWorkspaces(specified: UserPluginInstallResult[]): IdValueMetadata<string, ExecutionChannel>[] {
+    const latestVersion = installPackage.value?.latestVersion
+    return specified
+      .filter((item) => item.workspace?.id != null)
+      .map((item) => {
+        const id = String(item.workspace!.id)
+        const releaseVersion = releaseVersionOf(item) ?? latestVersion
+        return {id, value: channelOfWorkspace(workspaces, id), metadata: releaseVersion == null ? undefined : {releaseVersion}}
+      })
+  }
+
+  function constructForm(group: PluginInstallGroup | undefined, ownership: number): void {
+    const scoped = group == null ? undefined : scopeGroup(group, ownership)
     const row = scoped?.userAll ?? scoped?.enterprise
     const specified = scoped?.workspaces ?? []
+
+    installForm.targetType = targetType
+    installForm.packageId = installPackage.value!.id!
+    installForm.scope = ownership
     installForm.workspaceScope = workspaceScopeOf(row, specified)
-    installForm.ownership = ownership
-    installForm.workspaces = specified
-      .filter((item) => item.workspace?.id != null)
-      .map((item) => String(item.workspace!.id))
-    installForm.workspaceVersions = {}
-    const metadataRow = row ?? specified[0]
-    installForm.metadata = {...(metadataRow?.metadata as Record<string, unknown> | undefined) ?? {}}
+    installForm.metadata = constructMetadata(row, specified)
+    installForm.workspaces = constructWorkspaces(specified)
   }
 
   function onOwnershipChange(ownership: number): void {
-    if (installGroup.value != null) {
-      prefillOwnershipForm(installGroup.value, ownership)
-      return
-    }
-    installForm.ownership = ownership
-    installForm.workspaces = []
+    constructForm(installGroup.value, ownership)
   }
 
   function onInstall(record: PluginCardRecord): void {
@@ -82,7 +126,7 @@ export function usePluginInstallForm(options: {
     installPackage.value = record
     installGroup.value = undefined
     ownershipLocked.value = undefined
-    resetForm(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
+    constructForm(undefined, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
     installOpen.value = true
   }
 
@@ -93,7 +137,7 @@ export function usePluginInstallForm(options: {
     installPackage.value = record
     installGroup.value = undefined
     ownershipLocked.value = ownership
-    resetForm(ownership)
+    constructForm(undefined, ownership)
     installOpen.value = true
   }
 
@@ -104,7 +148,7 @@ export function usePluginInstallForm(options: {
     installPackage.value = record
     installGroup.value = group
     ownershipLocked.value = undefined
-    prefillOwnershipForm(
+    constructForm(
       group,
       hasInstallForScope(group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
         ? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER
@@ -113,33 +157,17 @@ export function usePluginInstallForm(options: {
     installOpen.value = true
   }
 
-  function channelOfWorkspace(id: string): ExecutionChannel {
-    const workspace = workspaces.value.find((item) => item.id === id)
-    const kind = getEnumValue(workspace?.metadata?.kind)
-    return kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT
-      ? AI_SERVER_EXECUTION_CHANNEL.CLIENT
-      : AI_SERVER_EXECUTION_CHANNEL.CLOUD
-  }
-
-  function installBody(): UserPluginRequestBody {
-    const body: UserPluginRequestBody = {
-      targetType,
-      packageId: installPackage.value!.id!,
-      scope: installForm.ownership,
-      workspaceScope: installForm.workspaceScope,
+  function toggleWorkspace(id: string, checked: boolean): void {
+    const index = installForm.workspaces!.findIndex((item) => item.id === id)
+    if (checked && index < 0) {
+      installForm.workspaces!.push(
+        workspaceEntryOf({installForm, workspaces, group: installGroup.value, installPackage: installPackage.value, id}),
+      )
+      return
     }
-    if (installForm.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED) {
-      body.workspaces = installForm.workspaces.map((id) => {
-        const releaseVersion = installForm.workspaceVersions?.[id]
-        return {
-          id,
-          value: channelOfWorkspace(id),
-          metadata: releaseVersion == null ? undefined : {releaseVersion},
-        }
-      })
+    if (!checked && index >= 0) {
+      installForm.workspaces!.splice(index, 1)
     }
-    body.metadata = {...installForm.metadata}
-    return body
   }
 
   return {
@@ -152,6 +180,6 @@ export function usePluginInstallForm(options: {
     onInstallOwnership,
     onOwnershipChange,
     onManage,
-    installBody,
+    toggleWorkspace,
   }
 }

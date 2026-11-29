@@ -53,7 +53,7 @@ const PluginCard = defineComponent({
       onInstallOwnership,
       onOwnershipChange,
       onManage,
-      installBody,
+      toggleWorkspace,
     } = usePluginInstallForm({targetType: props.targetType, workspaces: toRef(props, 'workspaces')})
     const {installGroups, isOrgOwner, onUninstall, onStatusChange} = usePluginInstallActions({
       targetType: props.targetType,
@@ -172,7 +172,7 @@ const PluginCard = defineComponent({
             group={installGroup.value}
             ownershipLocked={ownershipLocked.value}
             ownershipSelectable={isOrgOwner.value}
-            installBody={installBody}
+            toggleWorkspace={toggleWorkspace}
             onOwnershipChange={onOwnershipChange}
             onStatusChange={(row: UserPluginInstallResult, checked: boolean) => void onStatusChange(row, checked)}
             onUninstall={(scope: number, selected: WorkspaceMeta[]) => {

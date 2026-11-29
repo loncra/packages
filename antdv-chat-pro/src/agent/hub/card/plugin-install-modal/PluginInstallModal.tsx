@@ -33,7 +33,6 @@ import {Form as LForm} from '@loncra/antdv-pro'
 import {AuthServerService} from '@loncra/client/auth'
 import {getEnumValue} from '@loncra/client/commons'
 import {
-  AGENT_WORKSPACE_TYPE_VALUE,
   AgentHubService,
   AI_SERVER_PLUGIN_INSTALL_STATUS,
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
@@ -47,8 +46,9 @@ import type {AgentConversationRecord} from '../../../conversation'
 import {isDefaultWorkspace} from '../../../conversation/useAgentConversations'
 import {useLocale} from '../../../../_util/useLocale'
 import {hasInstallForScope, isUpgradePending, scopeGroup, type WorkspaceMeta} from '../usePluginInstallActions'
+import {workspaceRecordsOf} from '../usePluginInstallForm'
 import useStyle, {AGENT_HUB_INSTALL_PREFIX} from './style'
-import type {PluginCardRecord, PluginInstallForm, WorkspaceScopeOption} from '../../types'
+import type {PluginCardRecord, WorkspaceScopeOption} from '../../types'
 import type {Self} from '../../../types'
 
 type FooterAction = 'install' | 'save'
@@ -58,9 +58,11 @@ const PluginInstallModal = defineComponent({
   props: {
     open: {type: Boolean, required: true},
     record: {type: Object as PropType<PluginCardRecord>, default: undefined},
-    form: {type: Object as PropType<PluginInstallForm>, default: {
+    form: {type: Object as PropType<UserPluginRequestBody>, default: {
+      targetType: '',
+      packageId: 0,
+      scope: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER,
       workspaceScope: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL,
-      ownership: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER,
       workspaces: [],
       metadata: {},
     }},
@@ -70,7 +72,7 @@ const PluginInstallModal = defineComponent({
     ownershipSelectable: {type: Boolean, default: false},
     group: {type: Object as PropType<PluginInstallGroup>, default: undefined},
     ownershipLocked: {type: Number, default: undefined},
-    installBody: {type: Function as PropType<() => UserPluginRequestBody>, required: true},
+    toggleWorkspace: {type: Function as PropType<(id: string, checked: boolean) => void>, required: true},
   },
   emits: {
     'update:open': (_open: boolean) => true,
@@ -80,8 +82,8 @@ const PluginInstallModal = defineComponent({
     uninstall: (_scope: number, _selected: WorkspaceMeta[]) => true,
   },
   slots: Object as SlotsType<{
-    afterScope?: (ctx: {form: PluginInstallForm; record: PluginCardRecord | undefined; group: PluginInstallGroup | undefined; submit: () => Promise<void>}) => unknown
-    workspaceItemExtra?: (ctx: {workspace: AgentConversationRecord; index: number; record: PluginCardRecord | undefined; form: PluginInstallForm; group: PluginInstallGroup | undefined}) => unknown
+    afterScope?: (ctx: {form: UserPluginRequestBody; record: PluginCardRecord | undefined; group: PluginInstallGroup | undefined; submit: () => Promise<void>}) => unknown
+    workspaceItemExtra?: (ctx: {workspace: AgentConversationRecord; index: number; record: PluginCardRecord | undefined; form: UserPluginRequestBody; group: PluginInstallGroup | undefined}) => unknown
   }>,
   setup(props, {emit, slots}) {
     const locale = useLocale('AgentHub')
@@ -95,7 +97,7 @@ const PluginInstallModal = defineComponent({
     const showOwnershipRadio = computed(() =>
       props.group == null && props.ownershipSelectable,
     )
-    const scopedGroup = computed(() => scopeGroup(props.group, form.ownership))
+    const scopedGroup = computed(() => scopeGroup(props.group, form.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER))
     const scopedRow = computed(() => scopedGroup.value?.userAll ?? scopedGroup.value?.enterprise)
     const scopedSelected = computed(() => (scopedGroup.value?.workspaces ?? [])
       .map((item) => item.workspace)
@@ -124,11 +126,7 @@ const PluginInstallModal = defineComponent({
       AuthServerService.isEnterpriseOwner(props.self)
       && hasInstallForScope(props.group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE),
     )
-    const workspaceRecords = computed(() =>
-      props.workspaces
-        .filter((item) => item.id != null && AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(item.type)))
-        .filter((item) => (getEnumValue(item.ownership) ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) === form.ownership),
-    )
+    const workspaceRecords = computed(() => workspaceRecordsOf(props.workspaces, form.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER))
     const workspaceOptions = computed(() =>
       workspaceRecords.value.map((item) => ({
         label: item.name,
@@ -144,7 +142,7 @@ const PluginInstallModal = defineComponent({
       }
       return options
     })
-    watch(() => form.ownership, () => {
+    watch(() => form.scope, () => {
       if (workspaceRecords.value.length === 0
         && form.workspaceScope !== AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL) {
         form.workspaceScope = AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
@@ -194,20 +192,14 @@ const PluginInstallModal = defineComponent({
       save: {labelKey: 'save', icon: SettingOutlined},
     }
 
-    function toggleWorkspace(id: string, checked: boolean): void {
-      form.workspaces = checked
-        ? [...form.workspaces, id]
-        : form.workspaces.filter((item) => item !== id)
-    }
-
     function onOwnershipChange(value: number): void {
-      form.ownership = value
+      form.scope = value
       form.workspaces = []
     }
 
     function onTabChange(key: string | number): void {
       const ownership = Number(key)
-      if (ownership === form.ownership) {
+      if (ownership === form.scope) {
         return
       }
       emit('ownershipChange', ownership)
@@ -221,7 +213,7 @@ const PluginInstallModal = defineComponent({
       if (form.workspaceScope !== AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED) {
         return
       }
-      if (form.workspaces.length > 0) {
+      if ((form.workspaces ?? []).length > 0) {
         return
       }
       return Promise.reject(locale.value.workspaceRequired)
@@ -234,7 +226,7 @@ const PluginInstallModal = defineComponent({
       }
       spinning.value = true
       try {
-        const results = await AgentHubService.install(props.installBody())
+        const results = await AgentHubService.install(props.form)
         message.success(results.message)
         for (const item of results.data ?? []) {
           emit('installed', item)
@@ -286,7 +278,7 @@ const PluginInstallModal = defineComponent({
               >
                 <Flex justify="flex-end">
                   <RadioGroup
-                    value={form.ownership}
+                    value={form.scope}
                     options={ownershipOptions.value}
                     onChange={(e: RadioChangeEvent) => onOwnershipChange(e.target.value as number)}
                   />
@@ -308,9 +300,6 @@ const PluginInstallModal = defineComponent({
                 options={scopeOptions.value}
                 onChange={(e: RadioChangeEvent) => {
                   form.workspaceScope = e.target.value as WorkspaceScopeOption
-                  /*if (form.workspaceScope !== AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED) {
-                    form.workspaces = []
-                  }*/
                 }}
               />
             </Flex>
@@ -372,7 +361,7 @@ const PluginInstallModal = defineComponent({
                   <Button
                     danger
                     size="small"
-                    onClick={() => emit('uninstall', form.ownership, scopedSelected.value)}
+                    onClick={() => emit('uninstall', form.scope!, scopedSelected.value)}
                     v-slots={{icon: () => <DeleteOutlined/>}}
                   >
                     {locale.value.uninstall}
@@ -402,8 +391,8 @@ const PluginInstallModal = defineComponent({
                             <Flex align="center" class={classNames(hashId.value, `${prefixCls.value}-main`)}>
                               <Checkbox
                                 class={classNames(hashId.value, `${prefixCls.value}-checkbox`)}
-                                checked={form.workspaces.includes(option.value)}
-                                onChange={(e: { target: { checked: boolean } }) => toggleWorkspace(option.value, e.target.checked)}
+                                checked={(form.workspaces ?? []).map((item) => item.id).includes(option.value)}
+                                onChange={(e: { target: { checked: boolean } }) => props.toggleWorkspace(option.value, e.target.checked)}
                               >
                                 <Flex align="center" gap="small" class={classNames(hashId.value, `${prefixCls.value}-label`)}>
                                   <Icon
@@ -445,7 +434,7 @@ const PluginInstallModal = defineComponent({
             {props.group != null
               ? (
                 <Tabs
-                  activeKey={String(form.ownership)}
+                  activeKey={String(form.scope)}
                   size="small"
                   items={ownershipTabs.value}
                   onUpdate:activeKey={onTabChange}

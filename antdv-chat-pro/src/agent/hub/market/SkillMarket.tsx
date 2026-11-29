@@ -3,18 +3,16 @@ import {Flex, FormItem, Spin, Tabs} from 'antdv-next'
 import {StarOutlined} from '@antdv-next/icons'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {
-    AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
     AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
     AI_SERVER_PLUGIN_TARGET_TYPE,
     AiSkillPackageService,
     type PluginInstallGroup,
     SKILL_GROUP_CODE_PREFIX,
     type SkillPackageEntity,
-    type UpdatePolicyUserPluginInstallMetadata,
     type UserPluginInstallResult,
     type UserPluginMetadata,
+    type UserPluginRequestBody,
 } from '@loncra/client/ai'
-import {getEnumValue} from '@loncra/client/commons'
 import {useIconFontRender, VersionSelect} from '@loncra/antdv'
 import {useLocale} from '../../../_util/useLocale'
 import PluginCard from '../card/PluginCard'
@@ -27,7 +25,7 @@ import type {Self} from '../../types.ts'
 
 type HubModalScopeCtx = {
     record: unknown
-    form?: {metadata: Record<string, unknown>; ownership: number; workspaceScope: number; workspaceVersions?: Record<string, string>}
+    form?: UserPluginRequestBody
     group?: PluginInstallGroup
     submit?: () => Promise<void>
 }
@@ -35,15 +33,8 @@ type HubModalScopeCtx = {
 type HubWorkspaceExtraCtx = {
     workspace: AgentConversationRecord
     record: unknown
-    form?: {workspaces: string[]; workspaceVersions?: Record<string, string>}
+    form?: UserPluginRequestBody
     group?: PluginInstallGroup
-}
-
-function allRowOf(group: PluginInstallGroup | undefined, ownership: number): UserPluginInstallResult | undefined {
-    if (group == null) {
-        return undefined
-    }
-    return ownership === AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE ? group.enterprise : group.userAll
 }
 
 const SkillMarket = defineComponent({
@@ -66,54 +57,33 @@ const SkillMarket = defineComponent({
         const market = useAgentHubPluginMarket(new AiSkillPackageService(), SKILL_GROUP_CODE_PREFIX)
         const {renderReleaseChangeLog} = useSkillChangelog()
 
-        function findInstall(record: SkillPackageEntity, workspace: AgentConversationRecord): UserPluginInstallResult | undefined {
-            return props.installs.find((item) =>
-                item.pluginPackage?.id === record.id
-                && getEnumValue(item.targetType) === AI_SERVER_PLUGIN_TARGET_TYPE.SKILL
-                && item.workspace?.id === workspace.id,
-            )
-        }
-
-        function lockedVersionOf(install: UserPluginInstallResult): string | undefined {
-            return (install.metadata as UpdatePolicyUserPluginInstallMetadata).releaseVersion
-        }
-
-        function setWorkspaceVersion(
-            form: {workspaceVersions?: Record<string, string>},
-            workspaceId: string,
-            version: string,
-        ): void {
-            form.workspaceVersions = {...(form.workspaceVersions ?? {}), [workspaceId]: version}
-        }
-
         function renderVersionFormItem(
             form: NonNullable<HubModalScopeCtx['form']>,
             record: SkillPackageEntity,
-            row: UserPluginInstallResult | undefined,
             submit: () => Promise<void>,
         ) {
             if (record.id == null) {
                 return null
             }
             void ensureReleases(record.id)
-            const locked = row == null ? undefined : lockedVersionOf(row)
             return (
                 <FormItem
                     label={locale.value.version}
                     layout="horizontal"
                     labelAlign="left"
+                    name={["metadata","releaseVersion"]}
                     labelCol={{flex: 'auto'}}
                     wrapperCol={{flex: 'auto'}}
                 >
                     <Flex justify="flex-end">
                         <VersionSelect
-                            value={(form.metadata.releaseVersion as string | undefined) ?? locked}
+                            value={form.metadata!.releaseVersion as string | undefined}
                             options={releaseOptionsOf(record.id)}
-                            onChange={(version: string) => {
-                                form.metadata.releaseVersion = version
+                            onUpdate:value={(version: string) => {
+                                form.metadata!.releaseVersion = version
                             }}
                             onUpgrade={(latest: string) => {
-                                form.metadata.releaseVersion = latest
+                                form.metadata!.releaseVersion = latest
                                 void submit()
                             }}
                         />
@@ -122,32 +92,7 @@ const SkillMarket = defineComponent({
             )
         }
 
-        function renderManagedVersion(
-            form: NonNullable<HubWorkspaceExtraCtx['form']>,
-            record: SkillPackageEntity,
-            install: UserPluginInstallResult,
-            workspaceId: string,
-        ) {
-            if (record.id == null) {
-                return null
-            }
-            void ensureReleases(record.id)
-            return (
-                <VersionSelect
-                    value={form.workspaceVersions?.[workspaceId] ?? lockedVersionOf(install)}
-                    options={releaseOptionsOf(record.id)}
-                    disabled={!form.workspaces.includes(workspaceId)}
-                    onChange={(version: string) => {
-                        setWorkspaceVersion(form, workspaceId, version)
-                    }}
-                    onUpgrade={(latest: string) => {
-                        setWorkspaceVersion(form, workspaceId, latest)
-                    }}
-                />
-            )
-        }
-
-        function renderInstallSelect(
+        function renderWorkspaceVersion(
             form: NonNullable<HubWorkspaceExtraCtx['form']>,
             record: SkillPackageEntity,
             workspace: AgentConversationRecord,
@@ -156,14 +101,21 @@ const SkillMarket = defineComponent({
                 return null
             }
             void ensureReleases(record.id)
-            const workspaceId = String(workspace.id)
+            const entry = form.workspaces!.find((item) => item.id === String(workspace.id))
             return (
                 <VersionSelect
-                    value={form.workspaceVersions?.[workspaceId]}
+                    value={entry?.metadata?.releaseVersion as string | undefined}
                     options={releaseOptionsOf(record.id)}
-                    disabled={!form.workspaces.includes(workspaceId)}
-                    onChange={(version: string) => {
-                        setWorkspaceVersion(form, workspaceId, version)
+                    disabled={!entry}
+                    onUpdate:value={(version: string) => {
+                        if (entry != null) {
+                            entry.metadata = {...entry.metadata, releaseVersion: version}
+                        }
+                    }}
+                    onUpgrade={(latest: string) => {
+                        if (entry != null) {
+                            entry.metadata = {...entry.metadata, releaseVersion: latest}
+                        }
                     }}
                 />
             )
@@ -207,21 +159,18 @@ const SkillMarket = defineComponent({
                                     v-slots={{
                                         title: ({record}: { record: SkillPackageEntity }) => record.name,
                                         after: ({record}: { record: SkillPackageEntity }) => renderReleaseChangeLog(record),
-                                        afterModalScope: ({form, record, group, submit}: HubModalScopeCtx) => {
+                                        afterModalScope: ({form, record, submit}: HubModalScopeCtx) => {
                                             const skillRecord = record as SkillPackageEntity | undefined
                                             if (skillRecord?.id == null || form == null) {
                                                 return null
                                             }
                                             const allScope = form.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
-                                            const allRow = allScope ? allRowOf(group, form.ownership) : undefined
                                             return (
                                                 <>
                                                     {allScope
-                                                        //&& (group == null || allRow != null)
                                                         ? renderVersionFormItem(
                                                             form,
                                                             skillRecord,
-                                                            allRow,
                                                             submit ?? (() => Promise.resolve()),
                                                         )
                                                         : null}
@@ -229,16 +178,12 @@ const SkillMarket = defineComponent({
                                                 </>
                                             )
                                         },
-                                        workspaceItemExtra: ({workspace, record, form, group}: HubWorkspaceExtraCtx) => {
+                                        workspaceItemExtra: ({workspace, record, form}: HubWorkspaceExtraCtx) => {
                                             const skillRecord = record as SkillPackageEntity | undefined
-                                            const install = skillRecord?.id == null ? undefined : findInstall(skillRecord, workspace)
                                             if (skillRecord?.id == null || form == null) {
                                                 return null
                                             }
-                                            if (group != null && install != null) {
-                                                return renderManagedVersion(form, skillRecord, install, String(workspace.id))
-                                            }
-                                            return renderInstallSelect(form, skillRecord, workspace)
+                                            return renderWorkspaceVersion(form, skillRecord, workspace)
                                         },
                                     }}
                                 />
