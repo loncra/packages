@@ -1,38 +1,8 @@
-import {computed, defineComponent, type PropType, ref, type SlotsType, toRef, type VNode, watch} from 'vue'
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Empty,
-  Flex,
-  FormItem,
-  Modal,
-  Popconfirm,
-  type RadioChangeEvent,
-  RadioGroup,
-  Space,
-  Spin,
-  Switch,
-  Tabs,
-  Tooltip,
-  Typography
-} from 'antdv-next'
-import {
-  CloseOutlined,
-  CloudServerOutlined,
-  DeleteOutlined,
-  DownloadOutlined,
-  FolderOpenOutlined,
-  FolderOutlined,
-  QuestionCircleOutlined,
-  SettingOutlined,
-  ShopOutlined
-} from '@antdv-next/icons'
+import {computed, defineComponent, type PropType, ref, type SlotsType, toRef, watch} from 'vue'
+import {Modal, Spin} from 'antdv-next'
 import useApp from 'antdv-next/dist/app/useApp'
-import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {Form as LForm} from '@loncra/antdv-pro'
-import {AuthServerService} from '@loncra/client/auth'
-import {getEnumValue} from '@loncra/client/commons'
+import {fillLocale} from '@loncra/antdv'
 import {
   AgentHubService,
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
@@ -41,18 +11,17 @@ import {
   type UserPluginInstallResult,
   type UserPluginRequestBody,
 } from '@loncra/client/ai'
-import {classNames, fillLocale} from '@loncra/antdv'
 import type {AgentConversationRecord} from '../../../conversation'
-import {isDefaultWorkspace} from '../../../conversation/useAgentConversations'
 import {useLocale} from '../../../../_util/useLocale'
-import {hasInstallForScope, isUpgradePending, scopeGroup} from '../usePluginInstallActions'
 import {workspaceRecordsOf} from '../usePluginInstallForm'
 import {usePluginInstallModal} from './usePluginInstallModal'
-import useStyle, {AGENT_HUB_INSTALL_PREFIX} from './style'
-import type {PluginCardRecord, WorkspaceScopeOption} from '../../types'
+import InstallActionRows from './InstallActionRows'
+import InstallModalFooter, {type InstallFooterAction} from './InstallModalFooter'
+import InstallOwnershipTabs from './InstallOwnershipTabs'
+import InstallScopeRows from './InstallScopeRows'
+import InstallWorkspaceList from './InstallWorkspaceList'
+import type {PluginAfterScopeSlotCtx, PluginCardRecord, PluginWorkspaceExtraSlotCtx, WorkspaceScopeOption} from '../../types'
 import type {Self} from '../../../types'
-
-type FooterAction = 'install' | 'save'
 
 const PluginInstallModal = defineComponent({
   name: 'LAgentHubPluginInstallModal',
@@ -82,20 +51,17 @@ const PluginInstallModal = defineComponent({
     ownershipChange: (_ownership: number) => true,
   },
   slots: Object as SlotsType<{
-    afterScope?: (ctx: {form: UserPluginRequestBody; record: PluginCardRecord | undefined; group: PluginInstallGroup | undefined; submit: () => Promise<void>}) => unknown
-    workspaceItemExtra?: (ctx: {workspace: AgentConversationRecord; index: number; record: PluginCardRecord | undefined; form: UserPluginRequestBody; group: PluginInstallGroup | undefined}) => unknown
+    afterScope?: (ctx: PluginAfterScopeSlotCtx) => unknown
+    workspaceItemExtra?: (ctx: PluginWorkspaceExtraSlotCtx) => unknown
   }>,
   setup(props, {emit, slots}) {
     const locale = useLocale('AgentHub')
     const {message} = useApp()
-    const config = useConfig()
-    const prefixCls = computed(() => config.value.getPrefixCls('agent-hub-install', AGENT_HUB_INSTALL_PREFIX))
-    const [hashId] = useStyle(prefixCls)
     const formRef = ref<{validate: () => Promise<unknown>}>()
     const spinning = ref(false)
     const form = props.form
     const showOwnershipRadio = computed(() =>
-      props.group == null && props.ownershipSelectable,
+        props.group == null && props.ownershipSelectable && props.ownershipLocked == null,
     )
     const {
       scopedRow,
@@ -111,104 +77,25 @@ const PluginInstallModal = defineComponent({
       onInstalled: (result: UserPluginInstallResult) => emit('installed', result),
       onUninstalled: (event: UserPluginRequestBody) => emit('uninstalled', event),
     })
-    const showPersonalTab = computed(() =>
-      hasInstallForScope(props.group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER),
-    )
-    const showEnterpriseTab = computed(() =>
-      AuthServerService.isEnterpriseOwner(props.self)
-      && hasInstallForScope(props.group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE),
-    )
     const workspaceRecords = computed(() => workspaceRecordsOf(props.workspaces, form.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER))
-    const workspaceOptions = computed(() =>
-      workspaceRecords.value.map((item) => ({
-        label: item.name,
-        value: item.id as string,
-      })),
-    )
-    const scopeOptions = computed(() => {
-      const options: {value: WorkspaceScopeOption, label: string}[] = [
-        {value: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL, label: locale.value.workspaceScopeAll},
-      ]
-      if (workspaceRecords.value.length > 0) {
-        options.push({value: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED, label: locale.value.workspaceScopeSpecific})
-      }
-      return options
-    })
     watch(() => form.scope, () => {
       if (workspaceRecords.value.length === 0
         && form.workspaceScope !== AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL) {
         form.workspaceScope = AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
       }
     })
-    const ownershipOptions = computed(() => [
-      {value: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER, label: locale.value.ownershipPersonal},
-      {value: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE, label: locale.value.ownershipEnterprise},
-    ])
 
-    function pendingOfScope(ownership: number): boolean {
-      return props.record != null && isUpgradePending(scopeGroup(props.group, ownership), props.record)
-    }
-
-    const ownershipTabs = computed(() => {
-      const tabs: {key: string, label: string, icon: VNode}[] = []
-      if (showPersonalTab.value) {
-        tabs.push({
-          key: String(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER),
-          label: locale.value.ownershipPersonal,
-          icon: <CloudServerOutlined />,
-        })
-      }
-      if (showEnterpriseTab.value) {
-        tabs.push({
-          key: String(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE),
-          label: locale.value.ownershipEnterprise,
-          icon: <ShopOutlined />,
-        })
-      }
-      return tabs.map((item) => ({
-        ...item,
-        label: (
-          <Badge dot={pendingOfScope(Number(item.key))} offset={[4, 0]}>
-            <span>{item.label}</span>
-          </Badge>
-        ),
-      }))
-    })
-
-    const footerAction = computed<FooterAction>(() =>
+    const footerAction = computed<InstallFooterAction>(() =>
       props.group == null ? 'install' : 'save',
     )
-
-    const FOOTER_BUTTON: Record<FooterAction, {labelKey: keyof typeof locale.value; icon: typeof DownloadOutlined}> = {
-      install: {labelKey: 'install', icon: DownloadOutlined},
-      save: {labelKey: 'save', icon: SettingOutlined},
-    }
 
     function onOwnershipChange(value: number): void {
       form.scope = value
       form.workspaces = []
     }
 
-    function onTabChange(key: string | number): void {
-      const ownership = Number(key)
-      if (ownership === form.scope) {
-        return
-      }
-      emit('ownershipChange', ownership)
-    }
-
     function close(): void {
       emit('update:open', false)
-    }
-
-    async function validateWorkspaces(): Promise<void> {
-      if (form.workspaceScope !== AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED) {
-        return
-      }
-      if ((form.workspaces ?? []).length > 0) {
-        return
-      }
-      return Promise.reject(locale.value.workspaceRequired)
     }
 
     async function onOk(): Promise<void> {
@@ -229,196 +116,41 @@ const PluginInstallModal = defineComponent({
       }
     }
 
-    function renderFooter(): unknown {
-      const spec = FOOTER_BUTTON[footerAction.value]
-      const Icon = spec.icon
-      return (
-        <Flex justify="flex-end" gap="small" class={`${config.value.getPrefixCls('modal-footer')}`}>
-          <Button
-            type="primary"
-            loading={spinning.value}
-            onClick={() => void onOk()}
-            v-slots={{icon: () => <Icon/>}}
-          >
-            {locale.value[spec.labelKey]}
-          </Button>
-          <Button
-              type="primary"
-              danger
-              disabled={spinning.value}
-              onClick={close}
-              v-slots={{icon: () => <CloseOutlined/>}}
-          >
-            {locale.value.cancel}
-          </Button>
-        </Flex>
-      )
-    }
-
-    // 状态行只在"已安装记录的生效范围 = form 当前范围"时出现：
-    // ALL 记录 + ALL 视图 → 可切换；SPECIFIED 记录 + SPECIFIED 视图 → 只读展示；跨范围一律隐藏
-    function renderStatusItem(): unknown {
-      const hasAllRow = scopedRow.value != null
-      const allScope = form.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
-      if (props.group == null || hasAllRow !== allScope) {
-        return null
-      }
-      return (
-        <FormItem
-            name="status"
-            layout="horizontal"
-            labelAlign="left"
-            labelCol={{flex: 'auto'}}
-            wrapperCol={{flex: 'auto'}}
-            v-slots={{label: () => {
-                return (
-                    <Space>
-                      <Typography.Text>{locale.value.status}</Typography.Text>
-                      {
-                        scopedRow.value == null
-                            ? (
-                                <Tooltip title={locale.value.statusWorkspaceHelp}>
-                                  <QuestionCircleOutlined />
-                                </Tooltip>
-                            )
-                            : null
-                      }
-                    </Space>
-                )
-              }
-            }}
-        >
-
-          <Flex justify="flex-end">
-            <Popconfirm
-              title={locale.value.statusConfirmTitle}
-              onConfirm={() => void toggleStatus()}
-            >
-              <Switch
-                disabled={scopedRow.value == null}
-                checked-children={locale.value.enable}
-                un-checked-children={locale.value.disable}
-                checked={statusChecked.value}
-                loading={statusLoading.value}
-              />
-            </Popconfirm>
-          </Flex>
-        </FormItem>
-      )
-    }
-
     function renderFormBody(): unknown {
       return (
         <>
-          {showOwnershipRadio.value
-            ? (
-              <FormItem
-                  name="ownership"
-                  label={locale.value.ownership}
-                  layout="horizontal"
-                  labelAlign="left"
-                  labelCol={{flex: 'auto'}}
-                  wrapperCol={{flex: 'auto'}}
-              >
-                <Flex justify="flex-end">
-                  <RadioGroup
-                    value={form.scope}
-                    options={ownershipOptions.value}
-                    onChange={(e: RadioChangeEvent) => onOwnershipChange(e.target.value as number)}
-                  />
-                </Flex>
-              </FormItem>
-            )
-            : null}
-          <FormItem
-              name="workspaceScope"
-              label={locale.value.workspaceScope}
-              layout="horizontal"
-              labelAlign="left"
-              labelCol={{flex: 'auto'}}
-              wrapperCol={{flex: 'auto'}}
-          >
-            <Flex justify="flex-end">
-              <RadioGroup
-                value={form.workspaceScope}
-                options={scopeOptions.value}
-                onChange={(e: RadioChangeEvent) => {
-                  form.workspaceScope = e.target.value as WorkspaceScopeOption
-                }}
-              />
-            </Flex>
-          </FormItem>
-          {renderStatusItem()}
-          {props.group != null && (scopedRow.value != null || scopedSelected.value.length > 0)
-            ? (
-              <FormItem
-                  name="uninstall"
-                  label={locale.value.uninstallPlugin}
-                  layout="horizontal"
-                  labelAlign="left"
-                  labelCol={{flex: 'auto'}}
-                  wrapperCol={{flex: 'auto'}}
-              >
-                <Flex justify="flex-end">
-                  <Popconfirm
-                    title={locale.value.uninstallConfirmTitle}
-                    onConfirm={() => void uninstall()}
-                  >
-                    <Button
-                      danger
-                      size="small"
-                      v-slots={{icon: () => <DeleteOutlined/>}}
-                    >
-                      {locale.value.uninstall}
-                    </Button>
-                  </Popconfirm>
-                </Flex>
-              </FormItem>
-            )
-            : null}
+          <InstallScopeRows
+            showOwnership={showOwnershipRadio.value}
+            ownership={form.scope}
+            workspaceScope={form.workspaceScope}
+            hasWorkspaces={workspaceRecords.value.length > 0}
+            onOwnershipChange={(ownership: number) => onOwnershipChange(ownership)}
+            onWorkspaceScopeChange={(scope: WorkspaceScopeOption) => {
+              form.workspaceScope = scope
+            }}
+          />
+          <InstallActionRows
+            group={props.group}
+            workspaceScope={form.workspaceScope}
+            scopedRow={scopedRow.value}
+            scopedSelected={scopedSelected.value}
+            statusChecked={statusChecked.value}
+            statusLoading={statusLoading.value}
+            onToggle={() => void toggleStatus()}
+            onUninstall={() => void uninstall()}
+          />
           {form.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
             ? (
-              <FormItem
-                name="workspaces"
-                label={locale.value.workspace}
-                rules={[{validator: validateWorkspaces, trigger: 'change', required: true}]}
-              >
-                {workspaceOptions.value.length > 0
-                  ? (
-                    <Flex vertical gap="small">
-                      {workspaceOptions.value.map((option, index) => {
-                        const item = workspaceRecords.value[index]
-                        if (item == null) {
-                          return null
-                        }
-                        const Icon = isDefaultWorkspace(getEnumValue(item.type)) ? FolderOpenOutlined : FolderOutlined
-                        return (
-                          <Flex key={option.value} align="center" gap="small">
-                            <Flex align="center" class={classNames(hashId.value, `${prefixCls.value}-main`)}>
-                              <Checkbox
-                                class={classNames(hashId.value, `${prefixCls.value}-checkbox`)}
-                                checked={(form.workspaces ?? []).map((item) => item.id).includes(option.value)}
-                                onChange={(e: { target: { checked: boolean } }) => props.toggleWorkspace(option.value, e.target.checked)}
-                              >
-                                <Flex align="center" gap="small" class={classNames(hashId.value, `${prefixCls.value}-label`)}>
-                                  <Icon
-                                    class={classNames(
-                                      hashId.value,
-                                      item.tone ? `${prefixCls.value}-${item.tone}` : undefined,
-                                    )}
-                                  />
-                                  <Typography.Text ellipsis>{item.name}</Typography.Text>
-                                </Flex>
-                              </Checkbox>
-                            </Flex>
-                            {slots.workspaceItemExtra?.({workspace: item, index, record: props.record, form, group: props.group})}
-                          </Flex>
-                        )
-                      })}
-                    </Flex>
-                  )
-                  : <Empty description={locale.value.workspaceEmpty} />}
-              </FormItem>
+              <InstallWorkspaceList
+                records={workspaceRecords.value}
+                form={form}
+                record={props.record}
+                group={props.group}
+                toggleWorkspace={props.toggleWorkspace}
+                v-slots={{
+                  workspaceItemExtra: (ctx: PluginWorkspaceExtraSlotCtx) => slots.workspaceItemExtra?.(ctx),
+                }}
+              />
             )
             : null}
           {slots.afterScope?.({form, record: props.record, group: props.group, submit: () => onOk()})}
@@ -439,16 +171,26 @@ const PluginInstallModal = defineComponent({
           <LForm ref={formRef} model={form} colon={false}>
             {props.group != null
               ? (
-                <Tabs
-                  activeKey={String(form.scope)}
-                  size="small"
-                  items={ownershipTabs.value}
-                  onUpdate:activeKey={onTabChange}
-                  v-slots={{contentRender: () => renderFormBody()}}
+                <InstallOwnershipTabs
+                  activeScope={form.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER}
+                  record={props.record}
+                  group={props.group}
+                  self={props.self}
+                  onChange={(ownership: number) => {
+                    if (ownership !== form.scope) {
+                      emit('ownershipChange', ownership)
+                    }
+                  }}
+                  v-slots={{default: () => renderFormBody()}}
                 />
               )
               : renderFormBody()}
-            {renderFooter()}
+            <InstallModalFooter
+              action={footerAction.value}
+              spinning={spinning.value}
+              onOk={() => void onOk()}
+              onClose={close}
+            />
           </LForm>
         </Spin>
       </Modal>

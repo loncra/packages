@@ -9,11 +9,15 @@ import {
   type PluginInstallGroup,
   type UserPluginRequestBody,
   type UserPluginInstallResult,
-  type UserPluginSkillMetadata,
 } from '@loncra/client/ai'
 import type {AgentConversationRecord} from '../../conversation'
 import type {PluginCardRecord} from '../types'
-import {groupInstallsByPackageId, hasInstallForScope, scopeGroup} from './usePluginInstallActions'
+import {
+  groupInstallsByPackageId,
+  hasInstallForScope,
+  releaseVersionOf,
+  scopeGroup,
+} from '../installGroupKinds'
 
 function workspaceScopeOf(
   row: UserPluginInstallResult | undefined,
@@ -33,10 +37,6 @@ export function workspaceRecordsOf(records: AgentConversationRecord[], ownership
   return records
     .filter((item) => item.id != null && AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(item.type)))
     .filter((item) => (getEnumValue(item.ownership) ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) === ownership)
-}
-
-function releaseVersionOf(install: UserPluginInstallResult): string | undefined {
-  return (install.metadata as UserPluginSkillMetadata).releaseVersion
 }
 
 function channelOfWorkspace(workspaces: Ref<AgentConversationRecord[]>, id: string): ExecutionChannel {
@@ -69,11 +69,20 @@ export function usePluginInstallForm(options: {
   const installOpen = ref(false)
   const installPackage = ref<PluginCardRecord>()
   // 组数据按 packageId 从最新 installs 派生，宿主刷新后弹窗数据自动回流（不存快照）
-  const installGroup = computed<PluginInstallGroup | undefined>(() =>
-    installPackage.value?.id == null
-      ? undefined
-      : groupInstallsByPackageId(installs.value, targetType).get(installPackage.value.id),
-  )
+  const installGroup = computed<PluginInstallGroup | undefined>(() => {
+    if (installPackage.value?.id == null) {
+      return undefined
+    }
+    const group = groupInstallsByPackageId(installs.value, targetType).get(installPackage.value.id)
+    if (group == null || ownershipLocked.value == null) {
+      return group
+    }
+    // 锁定归属的新装只看目标 scope：无安装记录即视为未安装（走表单形态）
+    const scoped = scopeGroup(group, ownershipLocked.value)
+    return scoped?.userAll != null || scoped?.enterprise != null || (scoped?.workspaces?.length ?? 0) > 0
+        ? scoped
+        : undefined
+  })
   const ownershipLocked = ref<number>()
   const installForm = reactive<UserPluginRequestBody>({
     targetType,
@@ -117,8 +126,9 @@ export function usePluginInstallForm(options: {
     installForm.packageId = installPackage.value!.id!
     installForm.scope = ownership
     installForm.workspaceScope = workspaceScopeOf(row, specified)
-    installForm.metadata = constructMetadata(row, specified)
     installForm.workspaces = constructWorkspaces(specified)
+
+    installForm.metadata = constructMetadata(row, specified)
   }
 
   function onOwnershipChange(ownership: number): void {

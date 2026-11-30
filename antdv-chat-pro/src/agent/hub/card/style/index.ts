@@ -9,6 +9,9 @@ function genAgentHubCardStyle(token: LoncraStyleToken): CSSInterpolation {
   const {componentCls, fontSizeSM, padding} = token
   return {
     [componentCls]: {
+      height:'100%',
+      minHeight: 0,
+      display:'flex',
       [`${componentCls}-card-body`]: {
         padding,
       },

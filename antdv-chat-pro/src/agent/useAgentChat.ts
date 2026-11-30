@@ -1,5 +1,4 @@
 import {computed, onMounted, provide, ref} from 'vue'
-import dayjs from 'dayjs'
 import type {InstructionItem} from '@loncra/antdv-chat'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
 import type {ChatRole} from '@loncra/chat-core'
@@ -41,6 +40,7 @@ export function useAgentChat(
         buildHeaders?: () => Record<string, string>
         transport?: AgentStreamTransport
         conversationHost?: Partial<AgentConversationHost>
+        timeText?: (unix?: number) => string
     },
 ) {
     const chatLocale = useLocale('AgentChat')
@@ -60,7 +60,7 @@ export function useAgentChat(
 
     const history = useAgentHistory(current, {
         noMoreText: () => chatLocale.value.noMore,
-        nowUnix: () => dayjs().unix(),
+        nowUnix: () => Math.floor(Date.now() / 1000),
         resolveRole: (row): ChatRole => {
             const role = getEnumValue(row.role)
             if (role === CHAT_BUBBLE_TYPE.AI) {
@@ -101,6 +101,7 @@ export function useAgentChat(
         senderRef,
         onActive: onSessionActive,
         conversationHost: props.conversationHost,
+        timeText: props.timeText,
     })
 
     const catalogItems = computed<InstructionItem[]>(() =>

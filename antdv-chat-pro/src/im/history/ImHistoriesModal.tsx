@@ -308,7 +308,7 @@ const ImHistoriesModal = defineComponent({
                                     {locale.value.positioning}
                                   </Button>
                                   <Typography.Text type="secondary">
-                                    {props.host.timeText(data.creationTime ?? 0)}
+                                    {props.host.timeText?.(data.creationTime ?? 0) ?? ''}
                                   </Typography.Text>
                                 </Space>
                               </div>

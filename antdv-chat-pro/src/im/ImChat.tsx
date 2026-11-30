@@ -20,6 +20,7 @@ import type {ImPageHost} from './host'
 import type {ImChatExpose} from './types'
 import {useImChat} from './useImChat'
 import {useImRoomActions} from './room/useImRoomActions'
+import {useFallbackTimeText} from '../_util/useTimeText'
 import useStyle, {IM_CHAT_PREFIX} from './style'
 
 const ImChat = defineComponent({
@@ -37,8 +38,13 @@ const ImChat = defineComponent({
     const config = useConfig()
     const prefixCls = computed(() => config.value.getPrefixCls('im-chat', IM_CHAT_PREFIX))
     const [hashId, cssVarCls] = useStyle(prefixCls)
+    const fallbackTimeText = useFallbackTimeText()
+    const resolvedHost = computed<ImPageHost>(() => ({
+      ...props.host,
+      timeText: props.host.timeText ?? fallbackTimeText,
+    }))
     const chat = useImChat({
-      host: props.host,
+      host: resolvedHost.value,
       emitActive: (conversation) => emit('active', conversation),
     })
     const roomActions = useImRoomActions({conversations: chat.conversations})
@@ -86,7 +92,7 @@ const ImChat = defineComponent({
                       selectedKeys={activeKey ? [activeKey] : []}
                       openKeys={[]}
                       host={{
-                        timeText: props.host.timeText,
+                        timeText: resolvedHost.value.timeText,
                         unreadCount: props.host.unreadCount,
                         principal: () => props.host.self.systemName,
                       }}
@@ -139,7 +145,7 @@ const ImChat = defineComponent({
                     <ImChatView
                       ref={chat.viewRef}
                       session={chat.session}
-                      host={props.host}
+                      host={resolvedHost.value}
                       showUnreadJump={chat.history.showReadableAnchorButton()}
                       onUnreadJump={() => chat.history.toReadableAnchor()}
                       moveToTop={(roomId: number | undefined, message: UserChatMessageResponseBody) => {
@@ -167,7 +173,7 @@ const ImChat = defineComponent({
                             conversation={chat.session.item.data}
                             participants={chat.session.participants}
                             contacts={props.contacts}
-                            host={props.host}
+                            host={resolvedHost.value}
                             actions={roomActions}
                             conversations={chat.conversations}
                             onMuted={(body: BasicUserChatConversation) => emit('muted', body)}

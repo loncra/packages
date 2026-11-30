@@ -2,6 +2,7 @@ import {computed, type MaybeRefOrGetter, nextTick, onUnmounted, ref, toValue, wa
 import type {BubbleItemType, BubbleListRef, RoleType} from '@antdv-next/x/dist/bubble/interface'
 import {bubbleListContent} from '@loncra/chat-core'
 import {CHAT_BUBBLE_TYPE} from '@loncra/client/ai'
+import {throttle} from '../_util/throttle'
 import {BUBBLE_LIST_PREFIX} from './style'
 import type {
   BubbleListCallbacks,
@@ -9,44 +10,6 @@ import type {
   BubbleListProps,
   BubbleSession,
 } from './types'
-
-function throttle<T extends (...args: never[]) => void>(fn: T, wait: number) {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let last = 0
-  let latest: Parameters<T> | undefined
-  const run = (args: Parameters<T>) => {
-    last = Date.now()
-    fn(...args)
-  }
-  const throttled = (...args: Parameters<T>) => {
-    latest = args
-    const remaining = wait - (Date.now() - last)
-    if (remaining <= 0) {
-      if (timer) {
-        clearTimeout(timer)
-        timer = undefined
-      }
-      run(args)
-      return
-    }
-    if (!timer) {
-      timer = setTimeout(() => {
-        timer = undefined
-        if (latest) {
-          run(latest)
-        }
-      }, remaining)
-    }
-  }
-  throttled.cancel = () => {
-    if (timer) {
-      clearTimeout(timer)
-    }
-    timer = undefined
-    latest = undefined
-  }
-  return throttled
-}
 
 export function toAxBubbleItem<T extends BubbleListItem>(
   item: T,

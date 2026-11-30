@@ -54,7 +54,7 @@ const ImBubbleList = defineComponent({
           result.push({
             bubble: textBubble(
               `divider-${String(msg.key)}-${msgTime}`,
-              props.host.timeText(msgTime),
+              props.host.timeText?.(msgTime) ?? '',
               CHAT_BUBBLE_TYPE.DIVIDER,
             ),
           })

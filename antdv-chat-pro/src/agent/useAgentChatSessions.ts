@@ -1,5 +1,4 @@
 import {computed, ref, type Ref} from 'vue'
-import dayjs from 'dayjs'
 import {emptyPageResult, filterTreeDeep, findFirstTreeNode, getEnumValue, unmergeTree} from '@loncra/client/commons'
 import {AGENT_WORKSPACE_TYPE_VALUE, type AgentConversationEntity} from '@loncra/client/ai'
 import type {AgentConversationHost, AgentConversationRecord} from './conversation'
@@ -8,6 +7,7 @@ import type {AgentSession} from './types'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
 import type {AgentSenderExpose} from './sender/types.ts'
 import type {useAgentHistory} from './history/useAgentHistory'
+import {useFallbackTimeText} from '../_util/useTimeText'
 
 function nodeKey(item: {key?: string; id?: string}): string {
     return String(item.key ?? item.id ?? '')
@@ -32,6 +32,7 @@ export function useAgentChatSessions(options: {
     senderRef: Ref<AgentSenderExpose | undefined>
     onActive: (session: AgentSession | undefined) => void
     conversationHost?: Partial<AgentConversationHost>
+    timeText?: (unix?: number) => string
 }) {
     const {current, history, senderRef, onActive} = options
     const conversations = ref<AgentConversationRecord[]>([])
@@ -79,7 +80,7 @@ export function useAgentChatSessions(options: {
     }
 
     const host: AgentConversationHost = {
-        timeText: (unix) => (unix == null ? '' : dayjs(unix).fromNow()),
+        timeText: options.timeText ?? useFallbackTimeText(),
         onOpen: (item) => {
             void openItem(item)
         },

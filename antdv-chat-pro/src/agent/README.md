@@ -64,6 +64,7 @@ const self = {
 | installs | 当前用户已安装插件列表，驱动 `/` 指令候选与「已安装」视图 | `UserPluginInstallResult[]` | `[]` | - |
 | conversationHost | 宿主扩展钩子（数据源 / 名称 / 图标 / 菜单 / 删除接管 / 树头追加动作），见行为节；未传则纯云端 | `Partial<AgentConversationHost>` | - | - |
 | plugins | 插件市场扩展条目（按 id 覆盖内置类型或追加新类型），语义见行为节 | `PluginOverride[]` | `[]` | - |
+| timeText | 相对时间文案（会话树、插件卡片时间、Skill 版本发布时间共用）。可选；未传时按 `CrudConfigProvider.dateTimeFormat` 显示绝对时间（单位秒，兜底内部换算）。相对时间接线示例：`(unix) => $dayjs(unix).fromNow()` | `(unix?: number) => string` | - | - |
 
 组件不声明 `expose`，无对外方法。
 
@@ -124,8 +125,8 @@ const self = {
 | `useAgentConversations` / `agentMenuKeys` | 会话树状态机与右键菜单装配 |
 | `useAgentHistory` | 历史分页与锚点定位，内部 provide `AGENT_HISTORY_KEY`——单独使用 `AgentBubbleList` 时须搭配它提供翻页 |
 | `createAgentDraftBinding` | 草稿绑定（scope `agent`，只含 slots） |
-| `SkillReleaseChangeLog` | Skill 版本变更记录（受控组件：`dataSource` 透传版本列表、`change` 事件手动切 tab 上抛，可脱离套件单独使用） |
+| `SkillReleaseChangeLog` | Skill 版本变更记录（受控组件：`dataSource` 透传版本列表、`change` 事件手动切 tab 上抛，可脱离套件单独使用）；`timeText` 可选（发布时间文案，未传按 `CrudConfigProvider.dateTimeFormat` 兜底） |
 
-未进包根出口的内部实现：`AgentHub` 及其市场子件（`hub/market/`：`McpMarket` / `SkillMarket` / `InstalledPlugins` / `useAgentHubPluginMarket` / `useReleases` / `useSkillChangelog` / `skill-release-change-log/`；`hub/card/`：`PluginCard` / `PluginCardAction` / `usePluginInstallActions` / `usePluginInstallForm` / `plugin-install-modal/`；`hub/hubKinds.ts` / `hub/constants.ts`）、`AgentThinkBlock` / `AgentToolCallCard` / `AgentAnswerBlock`、`useAgentChat*` 系列 composable、`stream/`（`useAgentStream` 流编排与运行中 run 判定 + `xAgentStreamTransport` x-sdk 适配）、`useAgentInstructionSlots` / `agentMenus`、草稿 codec。
+未进包根出口的内部实现：`AgentHub` 及其市场子件（`hub/market/`：`MarketTabs` / `McpMarket` / `SkillMarket` / `InstalledPlugins` / `useAgentHubPluginMarket` / `useSkillReleases` / `mcp-manual-auth/` / `skill-release-change-log/`（含内部包装 `SkillReleaseChangeLogPanel`）；`hub/card/`：`PluginCard` / `PluginCardAction` / `usePluginInstallForm` / `plugin-install-modal/`（`InstallOwnershipTabs` / `InstallScopeRows` / `InstallActionRows` / `InstallWorkspaceList` / `InstallModalFooter`）；`hub/installGroupKinds.ts` / `hub/hubKinds.ts` / `hub/constants.ts`）、`AgentThinkBlock` / `AgentToolCallCard` / `AgentAnswerBlock`、`useAgentChat*` 系列 composable、`stream/`（`useAgentStream` 流编排与运行中 run 判定 + `xAgentStreamTransport` x-sdk 适配）、`useAgentInstructionSlots` / `agentMenus`、草稿 codec。
 
 样式：各子域独立 `genStyleHooks`，前缀 `loncra-agent-chat`（含卡片壳 `-card-root` / `-card-header` / `-card-body`）/ `loncra-agent-bubble` / `loncra-agent-conversation` / `loncra-agent-sender`；hub 子域独立前缀 `loncra-agent-hub`（主壳）/ `loncra-agent-hub-market` / `loncra-agent-hub-card` / `loncra-agent-hub-install` / `loncra-agent-hub-changelog` / `loncra-agent-hub-release-version`，均可经 ConfigProvider 的 `getPrefixCls` 覆盖。

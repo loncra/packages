@@ -7,3 +7,5 @@ export const PLUGIN_TYPE_ICONS = {
 } as const
 
 export const PLUGIN_TYPE_FALLBACK_ICON = AppstoreOutlined
+
+export const USER_INSTALLED_PLUGIN_NAME = 'installed'

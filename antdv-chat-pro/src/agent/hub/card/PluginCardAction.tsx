@@ -1,20 +1,20 @@
 import {computed, defineComponent, type PropType} from 'vue'
 import {Badge, Button, Space, Tooltip, Typography} from 'antdv-next'
 import {CloudServerOutlined, DownloadOutlined, SettingOutlined, ShopOutlined} from '@antdv-next/icons'
-import {AuthServerService} from '@loncra/client/auth'
 import {
     AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
     type PluginInstallGroup,
     type UserPluginInstallResult,
 } from '@loncra/client/ai'
 import {useLocale} from '../../../_util/useLocale'
+import {AuthServerService} from '@loncra/client/auth'
 import {pluginInstallStatusBadge} from '../hubKinds'
 import {
     findPendingInstall,
     groupInstallsByPackageId,
     hasInstallForScope,
     isUpgradePending,
-} from './usePluginInstallActions'
+} from '../installGroupKinds'
 import type {AgentConversationRecord} from '../../conversation'
 import type {Self} from '../../types'
 import type {PluginCardRecord} from '../types'
@@ -35,7 +35,6 @@ const PluginCardAction = defineComponent({
     },
     setup(props, {emit}) {
         const locale = useLocale('AgentHub')
-        const isOrgOwner = computed(() => AuthServerService.isEnterpriseOwner(props.self))
 
         const group = computed(() =>
             props.record.id == null
@@ -99,7 +98,7 @@ const PluginCardAction = defineComponent({
                 return renderInstallButton()
             }
             const missingPersonal = !hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
-            if (hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE) && !isOrgOwner.value) {
+            if (hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE) && !AuthServerService.isEnterpriseOwner(props.self)) {
                 return (
                     <Space align="center">
                         <Typography.Text type="success">{locale.value.installed}</Typography.Text>
@@ -111,7 +110,7 @@ const PluginCardAction = defineComponent({
                 <Space align="center">
                     {renderPendingBadge()}
                     {missingPersonal ? renderOwnershipButton(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) : null}
-                    {isOrgOwner.value && !hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE)
+                    {AuthServerService.isEnterpriseOwner(props.self) && !hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE)
                         ? renderOwnershipButton(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE)
                         : null}
                     {renderManageButton()}

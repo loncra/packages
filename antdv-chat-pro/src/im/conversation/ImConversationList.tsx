@@ -146,7 +146,7 @@ const ImConversationList = defineComponent({
                   {mentions.map((mention) => (
                     <Flex key={mention.messageId} gap="small" align="center">
                       <Typography.Text type="secondary">
-                        {props.host.timeText(mention.creationTime)}
+                        {props.host.timeText?.(mention.creationTime) ?? ''}
                       </Typography.Text>
                       <span>
                         {fillLocale(locale.value.mentionLine, {
@@ -207,7 +207,7 @@ const ImConversationList = defineComponent({
         return {
           key: String(item.id),
           name: item.name,
-          timeText: creationTime != null ? props.host.timeText(creationTime) : undefined,
+          timeText: creationTime != null ? props.host.timeText?.(creationTime) : undefined,
         }
       }),
     )

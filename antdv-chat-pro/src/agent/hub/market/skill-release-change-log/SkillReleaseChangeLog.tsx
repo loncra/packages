@@ -3,17 +3,15 @@ import {Empty, Flex, Spin, Tabs, Typography} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {classNames} from '@loncra/antdv'
 import type {SkillReleaseEntity} from '@loncra/client/ai'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
-import useStyle from './style'
-
-dayjs.extend(relativeTime)
+import {useFallbackTimeText} from '../../../../_util/useTimeText'
+import useStyle, {AGENT_HUB_CHANGELOG_PREFIX} from './style'
 
 const SkillReleaseChangeLog = defineComponent({
   name: 'LAgentHubSkillReleaseChangeLog',
   props: {
     dataSource: {type: Array as PropType<SkillReleaseEntity[]>, default: () => []},
     loading: {type: Boolean, default: false},
+    timeText: {type: Function as PropType<(unix?: number) => string>, default: undefined},
   },
   emits: {
     change: (_release: SkillReleaseEntity) => true,
@@ -23,8 +21,9 @@ const SkillReleaseChangeLog = defineComponent({
   }>,
   setup(props, {emit, slots}) {
     const config = useConfig()
-    const prefixCls = computed(() => config.value.getPrefixCls('agent-hub-changelog', 'loncra-agent-hub-changelog'))
+    const prefixCls = computed(() => config.value.getPrefixCls('agent-hub-changelog', AGENT_HUB_CHANGELOG_PREFIX))
     const [hashId, cssVarCls] = useStyle(prefixCls)
+    const fallbackTimeText = useFallbackTimeText()
     const activeKey = ref<string>()
     const tabItems = computed(() =>
       props.dataSource
@@ -57,16 +56,16 @@ const SkillReleaseChangeLog = defineComponent({
       const release = activeRelease.value
       const changelog = release?.changelog?.trim()
       return (
-        <Spin spinning={props.loading} class={`${prefixCls.value}-full-spin`}>
+        <Spin spinning={props.loading} class={rootClass}>
           {!props.loading && tabItems.value.length === 0
-            ? <Empty />
+            ? <Empty/>
             : tabItems.value.length
               ? (
                 <Tabs
                   activeKey={activeKey.value}
                   tabPlacement="start"
                   size="small"
-                  classes={{item: `${prefixCls.value}-release-change-log-tabs-item`}}
+                  classes={{item: classNames(hashId.value, cssVarCls.value, `${prefixCls.value}-tab-item`)}}
                   items={tabItems.value}
                   onUpdate:activeKey={(key: string) => {
                     activeKey.value = key
@@ -78,15 +77,15 @@ const SkillReleaseChangeLog = defineComponent({
                   v-slots={{
                     contentRender: () => release
                       ? (
-                        <Flex vertical gap="small" class={rootClass}>
+                        <Flex vertical gap="small">
                           {release.releaseTime
-                              ? (
-                                  <Typography.Text type="secondary" class={`${prefixCls.value}-time`}>
-                                    {dayjs(release.releaseTime).fromNow()}
-                                  </Typography.Text>
-                              )
-                              : null}
-                          {changelog ? <div class={`${prefixCls.value}-changelog-content`}>{changelog}</div> : <Empty />}
+                            ? (
+                              <Typography.Text type="secondary" class={`${prefixCls.value}-time`}>
+                                {(props.timeText ?? fallbackTimeText)(release.releaseTime)}
+                              </Typography.Text>
+                            )
+                            : null}
+                          {changelog ? <div class={classNames(hashId.value, cssVarCls.value, `${prefixCls.value}-content`)}>{changelog}</div> : <Empty/>}
                         </Flex>
                       )
                       : null,

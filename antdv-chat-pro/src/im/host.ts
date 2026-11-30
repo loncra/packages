@@ -7,7 +7,7 @@ export interface ImHost {
 }
 
 export interface ImChatHost extends ImHost {
-  timeText: (unix?: number) => string
+  timeText?: (unix?: number) => string
   subscribe: (event: string, handler: (payload: unknown) => void) => () => void
   roomUploadPrefix: (roomId: number) => string
 }

@@ -1,4 +1,4 @@
-import {computed, type Ref} from 'vue'
+import {BankOutlined, FolderOutlined, UserOutlined} from '@antdv-next/icons'
 import {getEnumValue} from '@loncra/client/commons'
 import {
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
@@ -7,9 +7,8 @@ import {
   type UserPluginInstallResult,
   type UserPluginSkillMetadata,
 } from '@loncra/client/ai'
-import {AuthServerService} from '@loncra/client/auth'
-import type {Self} from '../../types'
-import type {PluginCardRecord} from '../types'
+import {installStatusSeverity} from './hubKinds'
+import type {PluginCardRecord} from './types'
 
 export type WorkspaceMeta = NonNullable<UserPluginInstallResult['workspace']>
 
@@ -38,8 +37,12 @@ export function groupInstallsByPackageId(
   return groups
 }
 
+export function releaseVersionOf(install: UserPluginInstallResult): string | undefined {
+  return (install.metadata as UserPluginSkillMetadata).releaseVersion
+}
+
 function isInstallOutdated(install: UserPluginInstallResult, record: {id?: number, latestVersion?: string}): boolean {
-  const locked = (install.metadata as UserPluginSkillMetadata).releaseVersion
+  const locked = releaseVersionOf(install)
   return Boolean(locked) && locked !== record.latestVersion
 }
 
@@ -49,6 +52,11 @@ function installRows(group: PluginInstallGroup | undefined): UserPluginInstallRe
     group?.userAll,
     ...(group?.workspaces ?? []),
   ].filter((row): row is UserPluginInstallResult => row != null)
+}
+
+function isRecordUpgradeable(record: PluginCardRecord): boolean {
+  return record.defaultUpdatePolicy != null
+    && getEnumValue(record.defaultUpdatePolicy) === AI_SERVER_SKILL_UPDATE_POLICY.MANUAL
 }
 
 export function isUpgradePending(group: PluginInstallGroup | undefined, record: PluginCardRecord): boolean {
@@ -77,36 +85,25 @@ export function scopeGroup(group: PluginInstallGroup | undefined, scope: number)
   }
 }
 
-function isRecordUpgradeable(record: PluginCardRecord): boolean {
-  return record.defaultUpdatePolicy != null
-    && getEnumValue(record.defaultUpdatePolicy) === AI_SERVER_SKILL_UPDATE_POLICY.MANUAL
-}
-
-function severityOfInstallStatus(status: UserPluginInstallResult['status']): number {
-  const value = getEnumValue(status)
-  return value === 99 ? 2 : value === 30 ? 1 : 0
-}
-
 export function findPendingInstall(group: PluginInstallGroup | undefined): UserPluginInstallResult | undefined {
-  return installRows(group)
-    .sort((a, b) => severityOfInstallStatus(b.status) - severityOfInstallStatus(a.status))[0]
+  return [...installRows(group)]
+    .sort((a, b) => installStatusSeverity(b.status) - installStatusSeverity(a.status))[0]
 }
 
-export function usePluginInstallActions(options: {
-  targetType: string
-  installs: Ref<UserPluginInstallResult[]>
-  self: Ref<Self | undefined>
-}) {
-  const {targetType, installs, self} = options
+export const INSTALL_SCOPE_TAG_META = {
+  enterprise: {color: 'warning', icon: BankOutlined},
+  personal: {color: 'success', icon: UserOutlined},
+  workspace: {color: 'default', icon: FolderOutlined},
+} as const
 
-  const installGroups = computed(() =>
-    groupInstallsByPackageId(installs.value, targetType),
-  )
+export type InstallScopeTagType = keyof typeof INSTALL_SCOPE_TAG_META
 
-  const isOrgOwner = computed(() => AuthServerService.isEnterpriseOwner(self.value))
-
-  return {
-    installGroups,
-    isOrgOwner,
+export function installScopeTagTypeOf(group: PluginInstallGroup | undefined): InstallScopeTagType {
+  if (hasInstallForScope(group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE)) {
+    return 'enterprise'
   }
+  if (group?.userAll != null) {
+    return 'personal'
+  }
+  return 'workspace'
 }

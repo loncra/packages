@@ -12,20 +12,19 @@ import InstalledPlugins from './market/InstalledPlugins.tsx'
 import {useLocale} from '../../_util/useLocale.ts'
 import type {AgentConversationRecord} from '../conversation'
 import type {Self} from '../types'
-import type {AgentHubHandlers, PluginComponent, PluginOverride} from './types.ts'
+import {type AgentHubHandlers, type AgentHubMarketProps, type PluginComponent, type PluginOverride} from './types.ts'
 import McpMarket from './market/McpMarket.tsx'
 import SkillMarket from './market/SkillMarket.tsx'
-import {PLUGIN_TYPE_FALLBACK_ICON, PLUGIN_TYPE_ICONS} from './constants.ts'
+import {PLUGIN_TYPE_FALLBACK_ICON, PLUGIN_TYPE_ICONS, USER_INSTALLED_PLUGIN_NAME} from './constants.ts'
+import {pluginTypeIcon} from './hubKinds'
 
 interface AgentHubOption {
   value: string
   label: string
   icon: VNode
   component?: Component
-  props: () => Record<string, unknown>
+  props: () => AgentHubMarketProps
 }
-
-const USER_INSTALLED_PLUGIN_NAME = 'installed'
 
 const DEFAULT_PLUGINS: PluginComponent[] = [
   {
@@ -69,9 +68,10 @@ export function useAgentHub(input: {
   installs: () => UserPluginInstallResult[]
   workspaces: () => AgentConversationRecord[]
   self: () => Self
+  timeText?: () => ((unix?: number) => string) | undefined
   handlers: AgentHubHandlers
 }) {
-  const {overrides, installs, workspaces, self, handlers} = input
+  const {overrides, installs, workspaces, self, timeText, handlers} = input
   const locale = useLocale('AgentHub')
   const section = ref<string>('')
   const install = ref<boolean>(false)
@@ -79,10 +79,11 @@ export function useAgentHub(input: {
 
   const options = ref<AgentHubOption[]>([])
 
-  const marketPropsOf = (extra?: Record<string, unknown>) => (): Record<string, unknown> => ({
+  const marketPropsOf = (extra?: Partial<AgentHubMarketProps>) => (): AgentHubMarketProps => ({
     installs: installs(),
     workspaces: workspaces(),
     self: self(),
+    timeText: timeText?.(),
     onInstalled: handlers.onInstalled,
     onUninstalled: handlers.onUninstalled,
     ...extra,
@@ -99,7 +100,7 @@ export function useAgentHub(input: {
       entries.push({
         value: String(item.id),
         label: item.value,
-        icon: h(p?.icon || PLUGIN_TYPE_FALLBACK_ICON),
+        icon: h(p?.icon ?? pluginTypeIcon(String(item.id))),
         component: p?.component,
         props: marketPropsOf(),
       })

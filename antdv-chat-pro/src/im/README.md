@@ -107,7 +107,7 @@ useImNotifications({
 | 契约 | 字段 | 说明 |
 | --- | --- | --- |
 | `ImHost` | `self` | 当前登录用户（草稿 principal、发送者判定都取 `systemName`） |
-| `ImChatHost` | `timeText` | 相对时间文案 |
+| `ImChatHost` | `timeText` | 相对时间文案。可选；未传时按 `CrudConfigProvider.dateTimeFormat` 显示绝对时间（单位秒，兜底内部换算） |
 | | `subscribe` | socket 业务事件订阅（返回取消函数）——im 全部事件的唯一接入点 |
 | | `roomUploadPrefix` | 房间附件的存储前缀（发送上传与历史附件查询共用） |
 | `ImChatCallHost` | `closeTimeValue` | 通话结束后的窗口关闭倒计时 |

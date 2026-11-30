@@ -39,6 +39,7 @@ const AgentChat = defineComponent({
     transport: {type: Object as PropType<AgentStreamTransport>, default: undefined},
     conversationHost: {type: Object as PropType<Partial<AgentConversationHost>>, default: undefined},
     plugins: {type: Array as PropType<PluginOverride[]>, default: () => []},
+    timeText: {type: Function as PropType<(unix?: number) => string>, default: undefined},
     prefixCls: String,
     rootClass: String,
   },
@@ -124,12 +125,8 @@ const AgentChat = defineComponent({
                     self={props.self}
                     host={chat.host}
                     actions={chat.conversationApi}
-                    onUpdate:selectedKeys={(keys: string[]) => {
-                      chat.selectedKeys.value = keys
-                    }}
-                    onUpdate:openKeys={(keys: string[]) => {
-                      chat.openKeys.value = keys
-                    }}
+                    onUpdate:selectedKeys={(keys: string[]) => { chat.selectedKeys.value = keys }}
+                    onUpdate:openKeys={(keys: string[]) => { chat.openKeys.value = keys }}
                   />
                 </SplitterPanel>
                 <SplitterPanel class={cls('main')}>
@@ -140,6 +137,7 @@ const AgentChat = defineComponent({
                         workspaces={chat.workspaces.value}
                         self={props.self}
                         plugins={props.plugins}
+                        timeText={props.timeText}
                         onInstalled={(result: UserPluginInstallResult) => {
                           emit('installed', result)
                         }}

@@ -10,7 +10,7 @@ import {
   type UserPluginInstallResult,
   type UserPluginRequestBody,
 } from '@loncra/client/ai'
-import {scopeGroup, type WorkspaceMeta} from '../usePluginInstallActions'
+import {scopeGroup, type WorkspaceMeta} from '../../installGroupKinds'
 
 export function usePluginInstallModal(options: {
   form: UserPluginRequestBody

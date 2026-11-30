@@ -1,4 +1,4 @@
-import {computed, defineComponent, type PropType, toRef} from 'vue'
+import {computed, defineComponent, type PropType, type SlotsType, toRef} from 'vue'
 import {Alert, Card, Empty, Flex, Pagination, Space, Tag, Typography} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {classNames, ICON_SELECT_AVATAR_MODE_VALUE, IconSelect} from '@loncra/antdv'
@@ -9,19 +9,17 @@ import {
   type UserPluginMetadata,
   type UserPluginRequestBody
 } from '@loncra/client/ai'
-import dayjs from 'dayjs'
-import relativeTime from 'dayjs/plugin/relativeTime'
 import {useLocale} from '../../../_util/useLocale'
+import {useFallbackTimeText} from '../../../_util/useTimeText'
 import PluginInstallModal from './plugin-install-modal/PluginInstallModal'
 import PluginCardAction from './PluginCardAction'
-import {hasInstallForScope, usePluginInstallActions} from './usePluginInstallActions'
+import {groupInstallsByPackageId, hasInstallForScope} from '../installGroupKinds'
+import {AuthServerService} from '@loncra/client/auth'
 import {usePluginInstallForm} from './usePluginInstallForm'
 import useStyle, {AGENT_HUB_CARD_PREFIX} from './style'
 import type {AgentConversationRecord} from '../../conversation'
 import type {Self} from '../../types'
-import type {PluginCardRecord} from '../types'
-
-dayjs.extend(relativeTime)
+import type {PluginAfterScopeSlotCtx, PluginCardRecord, PluginCardSlots, PluginWorkspaceExtraSlotCtx} from '../types'
 
 const PluginCard = defineComponent({
   name: 'LAgentHubPluginCard',
@@ -31,12 +29,14 @@ const PluginCard = defineComponent({
     targetType: {type: String, required: true},
     workspaces: {type: Array as PropType<AgentConversationRecord[]>, default: () => []},
     self: {type: Object as PropType<Self>, default: undefined},
+    timeText: {type: Function as PropType<(unix?: number) => string>, default: undefined},
   },
   emits: {
     changePage: (_page: number, _pageSize: number) => true,
     installed: (_result: UserPluginInstallResult) => true,
     uninstalled: (_event: UserPluginMetadata) => true,
   },
+  slots: Object as SlotsType<PluginCardSlots>,
   setup(props, {emit, slots}) {
     const locale = useLocale('AgentHub')
     const config = useConfig()
@@ -54,12 +54,14 @@ const PluginCard = defineComponent({
       onOwnershipChange,
       onManage,
       toggleWorkspace,
-    } = usePluginInstallForm({targetType: props.targetType, installs: toRef(props, 'installs'), workspaces: toRef(props, 'workspaces')})
-    const {installGroups, isOrgOwner} = usePluginInstallActions({
+    } = usePluginInstallForm({
       targetType: props.targetType,
+
       installs: toRef(props, 'installs'),
-      self: toRef(props, 'self'),
+      workspaces: toRef(props, 'workspaces')
     })
+    const installGroups = computed(() => groupInstallsByPackageId(props.installs, props.targetType))
+    const fallbackTimeText = useFallbackTimeText()
 
     function renderAction(record: PluginCardRecord) {
       return (
@@ -78,7 +80,7 @@ const PluginCard = defineComponent({
 
     function renderCard(record: PluginCardRecord) {
       const group = record.id == null ? undefined : installGroups.value.get(record.id)
-      const showEnterpriseAlert = hasInstallForScope(group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE) && !isOrgOwner.value
+      const showEnterpriseAlert = hasInstallForScope(group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE) && !AuthServerService.isEnterpriseOwner(props.self)
       return (
         <Card
           key={record.id}
@@ -103,7 +105,7 @@ const PluginCard = defineComponent({
                   {record.creationTime
                     ? (
                       <Typography.Text type="secondary" class={cls('time')}>
-                        {dayjs(record.creationTime).fromNow()}
+                        {(props.timeText ?? fallbackTimeText)(record.creationTime)}
                       </Typography.Text>
                     )
                     : null}
@@ -166,7 +168,7 @@ const PluginCard = defineComponent({
             form={installForm}
             group={installGroup.value}
             ownershipLocked={ownershipLocked.value}
-            ownershipSelectable={isOrgOwner.value}
+            ownershipSelectable={AuthServerService.isEnterpriseOwner(props.self)}
             toggleWorkspace={toggleWorkspace}
             onOwnershipChange={onOwnershipChange}
             onUpdate:open={(open: boolean) => installOpen.value = open}
@@ -176,8 +178,8 @@ const PluginCard = defineComponent({
               emit('uninstalled', event)
             }}
             v-slots={{
-              afterScope: (ctx: Record<string, unknown>) => slots.afterModalScope?.({...ctx, group: installGroup.value}),
-              workspaceItemExtra: (ctx: Record<string, unknown>) => slots.workspaceItemExtra?.(ctx),
+              afterScope: (ctx: PluginAfterScopeSlotCtx) => slots.afterModalScope?.(ctx),
+              workspaceItemExtra: (ctx: PluginWorkspaceExtraSlotCtx) => slots.workspaceItemExtra?.(ctx),
             }}
           />
         </div>

@@ -1,41 +1,24 @@
-import {computed, defineComponent, type PropType} from 'vue'
-import {Flex, FormItem, Spin, Tabs} from 'antdv-next'
-import {StarOutlined} from '@antdv-next/icons'
-import {useConfig} from 'antdv-next/dist/config-provider/context'
+import {defineComponent, type PropType} from 'vue'
+import {Flex, FormItem} from 'antdv-next'
 import {
     AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
     AI_SERVER_PLUGIN_TARGET_TYPE,
     AiSkillPackageService,
-    type PluginInstallGroup,
     SKILL_GROUP_CODE_PREFIX,
-    type SkillPackageEntity,
     type UserPluginInstallResult,
     type UserPluginMetadata,
     type UserPluginRequestBody,
 } from '@loncra/client/ai'
-import {useIconFontRender, VersionSelect} from '@loncra/antdv'
+import {VersionSelect} from '@loncra/antdv'
 import {useLocale} from '../../../_util/useLocale'
 import PluginCard from '../card/PluginCard'
 import type {AgentConversationRecord} from '../../conversation'
-import {ensureReleases, releaseOptionsOf} from './useReleases'
-import useStyle, {AGENT_HUB_MARKET_PREFIX} from './style'
+import type {PluginAfterScopeSlotCtx, PluginCardSlotCtx, PluginWorkspaceExtraSlotCtx} from '../types'
+import {ensureReleases, releaseOptionsOf} from './useSkillReleases'
+import MarketTabs, {type MarketTabItem} from './MarketTabs'
 import {useAgentHubPluginMarket} from './useAgentHubPluginMarket.ts'
-import {useSkillChangelog} from './useSkillChangelog.tsx'
+import SkillReleaseChangeLogPanel from './skill-release-change-log/SkillReleaseChangeLogPanel'
 import type {Self} from '../../types.ts'
-
-type HubModalScopeCtx = {
-    record: unknown
-    form?: UserPluginRequestBody
-    group?: PluginInstallGroup
-    submit?: () => Promise<void>
-}
-
-type HubWorkspaceExtraCtx = {
-    workspace: AgentConversationRecord
-    record: unknown
-    form?: UserPluginRequestBody
-    group?: PluginInstallGroup
-}
 
 const SkillMarket = defineComponent({
     name: 'LAgentHubSkillMarket',
@@ -43,6 +26,7 @@ const SkillMarket = defineComponent({
         installs: {type: Array as PropType<UserPluginInstallResult[]>, default: () => []},
         self: {type: Object as PropType<Self>, default: undefined},
         workspaces: {type: Array as PropType<AgentConversationRecord[]>, default: () => []},
+        timeText: {type: Function as PropType<(unix?: number) => string>, default: undefined},
     },
     emits: {
         installed: (_result: UserPluginInstallResult) => true,
@@ -50,22 +34,22 @@ const SkillMarket = defineComponent({
     },
     setup(props, {emit}) {
         const locale = useLocale('AgentHub')
-        const config = useConfig()
-        const iconFontRender = useIconFontRender()
-        const prefixCls = computed(() => config.value.getPrefixCls('agent-hub-market', AGENT_HUB_MARKET_PREFIX))
-        useStyle(prefixCls)
         const market = useAgentHubPluginMarket(new AiSkillPackageService(), SKILL_GROUP_CODE_PREFIX)
-        const {renderReleaseChangeLog} = useSkillChangelog()
+
+        function tabItems(): MarketTabItem[] {
+            return market.groups.value.map((group) => ({
+                key: group.code,
+                label: group.name,
+                icon: group.metadata?.icon as string | undefined,
+            }))
+        }
 
         function renderVersionFormItem(
-            form: NonNullable<HubModalScopeCtx['form']>,
-            record: SkillPackageEntity,
+            form: UserPluginRequestBody,
+            packageId: number,
             submit: () => Promise<void>,
         ) {
-            if (record.id == null) {
-                return null
-            }
-            void ensureReleases(record.id)
+            void ensureReleases(packageId)
             return (
                 <FormItem
                     label={locale.value.version}
@@ -78,7 +62,7 @@ const SkillMarket = defineComponent({
                     <Flex justify="flex-end">
                         <VersionSelect
                             value={form.metadata!.releaseVersion as string | undefined}
-                            options={releaseOptionsOf(record.id)}
+                            options={releaseOptionsOf(packageId)}
                             onUpdate:value={(version: string) => {
                                 form.metadata!.releaseVersion = version
                             }}
@@ -93,19 +77,16 @@ const SkillMarket = defineComponent({
         }
 
         function renderWorkspaceVersion(
-            form: NonNullable<HubWorkspaceExtraCtx['form']>,
-            record: SkillPackageEntity,
+            form: UserPluginRequestBody,
+            packageId: number,
             workspace: AgentConversationRecord,
         ) {
-            if (record.id == null) {
-                return null
-            }
-            void ensureReleases(record.id)
+            void ensureReleases(packageId)
             const entry = form.workspaces!.find((item) => item.id === String(workspace.id))
             return (
                 <VersionSelect
                     value={entry?.metadata?.releaseVersion as string | undefined}
-                    options={releaseOptionsOf(record.id)}
+                    options={releaseOptionsOf(packageId)}
                     disabled={!entry}
                     onUpdate:value={(version: string) => {
                         if (entry != null) {
@@ -122,76 +103,54 @@ const SkillMarket = defineComponent({
         }
 
         return () => (
-            <Spin spinning={market.install.value} class={`${prefixCls.value}-full-spin`}>
-                <Tabs
-                    class={`${prefixCls.value}-tabs`}
-                    tabPlacement="start"
-                    classes={{
-                        body: `${prefixCls.value}-tabs-body`,
-                        content: `${prefixCls.value}-tabs-content`,
-                    }}
-                    items={market.groups.value.map((group) => ({
-                        label: group.name,
-                        key: group.code,
-                        metadata: group.metadata,
-                    }))}
-                    onChange={(key) => market.onTabChange(String(key))}
-                    v-slots={{
-                        labelRender: ({item}: { item: { label?: string; metadata?: { icon?: string } } }) => (
-                            <Flex gap="small">
-                                {item.metadata?.icon ? iconFontRender(item.metadata.icon) : <StarOutlined/>}
-                                <span>{item.label}</span>
-                            </Flex>
-                        ),
-                        contentRender: () => (
-                            <Spin spinning={market.loading.value} class={`${prefixCls.value}-full-spin`}>
-                                <PluginCard
-                                    dataSource={market.dataSource.value}
-                                    installs={props.installs}
-                                    self={props.self}
-                                    workspaces={props.workspaces}
-                                    targetType={AI_SERVER_PLUGIN_TARGET_TYPE.SKILL}
-                                    onChangePage={(page: number, pageSize: number) => {
-                                        void market.loadData({number: page, size: pageSize})
-                                    }}
-                                    onInstalled={(result: UserPluginInstallResult) => emit('installed', result)}
-                                    onUninstalled={(event: UserPluginMetadata) => emit('uninstalled', event)}
-                                    v-slots={{
-                                        title: ({record}: { record: SkillPackageEntity }) => record.name,
-                                        after: ({record}: { record: SkillPackageEntity }) => renderReleaseChangeLog(record),
-                                        afterModalScope: ({form, record, submit}: HubModalScopeCtx) => {
-                                            const skillRecord = record as SkillPackageEntity | undefined
-                                            if (skillRecord?.id == null || form == null) {
-                                                return null
-                                            }
-                                            const allScope = form.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
-                                            return (
-                                                <>
-                                                    {allScope
-                                                        ? renderVersionFormItem(
-                                                            form,
-                                                            skillRecord,
-                                                            submit ?? (() => Promise.resolve()),
-                                                        )
-                                                        : null}
-                                                    {renderReleaseChangeLog(skillRecord)}
-                                                </>
-                                            )
-                                        },
-                                        workspaceItemExtra: ({workspace, record, form}: HubWorkspaceExtraCtx) => {
-                                            const skillRecord = record as SkillPackageEntity | undefined
-                                            if (skillRecord?.id == null || form == null) {
-                                                return null
-                                            }
-                                            return renderWorkspaceVersion(form, skillRecord, workspace)
-                                        },
-                                    }}
-                                />
-                            </Spin>
-                        ),
-                    }}
-                />
-            </Spin>
+            <MarketTabs
+                items={tabItems()}
+                activeKey={market.activeGroupCode.value}
+                installing={market.install.value}
+                loading={market.loading.value}
+                targetType={AI_SERVER_PLUGIN_TARGET_TYPE.SKILL}
+                onUpdate:activeKey={(key: string) => market.onTabChange(key)}
+                v-slots={{
+                    default: () => (
+                        <PluginCard
+                            dataSource={market.dataSource.value}
+                            installs={props.installs}
+                            self={props.self}
+                            workspaces={props.workspaces}
+                            timeText={props.timeText}
+                            targetType={AI_SERVER_PLUGIN_TARGET_TYPE.SKILL}
+                            onChangePage={(page: number, pageSize: number) => {
+                                void market.loadData({number: page, size: pageSize})
+                            }}
+                            onInstalled={(result: UserPluginInstallResult) => emit('installed', result)}
+                            onUninstalled={(event: UserPluginMetadata) => emit('uninstalled', event)}
+                            v-slots={{
+                                title: ({record}: PluginCardSlotCtx) => record.name,
+                                after: ({record}: PluginCardSlotCtx) => <SkillReleaseChangeLogPanel record={record} timeText={props.timeText}/>,
+                                afterModalScope: ({form, record, submit}: PluginAfterScopeSlotCtx) => {
+                                    if (record == null || record.id == null || form == null) {
+                                        return null
+                                    }
+                                    const allScope = form.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
+                                    return (
+                                        <>
+                                            {allScope ? renderVersionFormItem(form, record.id, submit) : null}
+                                            <SkillReleaseChangeLogPanel record={record} timeText={props.timeText}/>
+                                        </>
+                                    )
+                                },
+                                workspaceItemExtra: ({workspace, record, form}: PluginWorkspaceExtraSlotCtx) => {
+                                    const packageId = record?.id
+                                    if (packageId == null || form == null) {
+                                        return null
+                                    }
+                                    return renderWorkspaceVersion(form, packageId, workspace)
+                                },
+                            }}
+                        />
+                    ),
+                }}
+            />
         )
     }
 })

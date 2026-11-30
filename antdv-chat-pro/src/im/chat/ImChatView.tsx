@@ -92,7 +92,7 @@ const ImChatView = defineComponent({
         slotKind: 'undo',
         value: locale.value.undoMessage,
         tooltip: fillLocale(locale.value.undoTime, {
-          time: `:${props.host.timeText(bubble.undoTime)}`,
+          time: `:${props.host.timeText?.(bubble.undoTime) ?? ''}`,
         }),
       }]
     }
