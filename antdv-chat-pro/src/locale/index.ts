@@ -148,8 +148,7 @@ export interface AgentHubLocale {
   installTitle: string
   uninstall: string
   uninstallConfirmTitle: string
-  uninstallConfirmSingle: string
-  uninstallSelectedConfirm: string
+  statusConfirmTitle: string
   enterpriseInstalledDescription: string
   workspaceScope: string
   workspaceScopeAll: string

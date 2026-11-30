@@ -1,21 +1,13 @@
 import {computed, type Ref} from 'vue'
-import useApp from 'antdv-next/dist/app/useApp'
-import {fillLocale} from '@loncra/antdv'
 import {getEnumValue} from '@loncra/client/commons'
 import {
-  AgentHubService,
-  AI_SERVER_PLUGIN_INSTALL_STATUS,
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
-  AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
   AI_SERVER_SKILL_UPDATE_POLICY,
   type PluginInstallGroup,
   type UserPluginInstallResult,
-  type UserPluginMetadata,
-  type UserPluginRequestBody,
   type UserPluginSkillMetadata,
 } from '@loncra/client/ai'
 import {AuthServerService} from '@loncra/client/auth'
-import {useLocale} from '../../../_util/useLocale'
 import type {Self} from '../../types'
 import type {PluginCardRecord} from '../types'
 
@@ -104,12 +96,8 @@ export function usePluginInstallActions(options: {
   targetType: string
   installs: Ref<UserPluginInstallResult[]>
   self: Ref<Self | undefined>
-  onInstalled: (result: UserPluginInstallResult) => void
-  onUninstalled: (event: UserPluginMetadata) => void
 }) {
-  const {targetType, installs, self, onInstalled, onUninstalled} = options
-  const locale = useLocale('AgentHub')
-  const {modal, message} = useApp()
+  const {targetType, installs, self} = options
 
   const installGroups = computed(() =>
     groupInstallsByPackageId(installs.value, targetType),
@@ -117,76 +105,8 @@ export function usePluginInstallActions(options: {
 
   const isOrgOwner = computed(() => AuthServerService.isEnterpriseOwner(self.value))
 
-  function uninstallBody(
-    record: PluginCardRecord,
-    group: PluginInstallGroup,
-    scope: number,
-    selected: WorkspaceMeta[],
-  ): UserPluginRequestBody {
-    const row = scope === AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE ? group.enterprise : group.userAll
-    if (row != null) {
-      return {
-        targetType,
-        packageId: record.id!,
-        scope,
-        workspaceScope: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL,
-      }
-    }
-    return {
-      targetType,
-      packageId: record.id!,
-      scope,
-      workspaceScope: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED,
-      workspaces: selected,
-    }
-  }
-
-  async function doUninstall(body: UserPluginRequestBody): Promise<void> {
-    const result = await AgentHubService.uninstall(body)
-    message.success(result.message)
-    onUninstalled(body)
-  }
-
-  function onUninstall(record: PluginCardRecord, scope: number, selected: WorkspaceMeta[]): void {
-    const group = record.id == null ? undefined : installGroups.value.get(record.id)
-    if (group == null || record.id == null) {
-      return
-    }
-    if (scope === AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE && !isOrgOwner.value) {
-      return
-    }
-    const content = selected.length > 1
-      ? fillLocale(locale.value.uninstallSelectedConfirm, {name: record.name, count: selected.length})
-      : fillLocale(locale.value.uninstallConfirmSingle, {name: record.name})
-    modal.confirm({
-      title: locale.value.uninstallConfirmTitle,
-      content,
-      onOk: () => doUninstall(uninstallBody(record, group, scope, selected)),
-    })
-  }
-
-  async function onStatusChange(row: UserPluginInstallResult, checked: boolean): Promise<UserPluginInstallResult | undefined> {
-    if (row.pluginPackage?.id == null) {
-      return undefined
-    }
-    const result = await AgentHubService.updateInstallStatus({
-      targetType: getEnumValue(row.targetType),
-      packageId: row.pluginPackage.id,
-      scope: getEnumValue(row.scope) ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER,
-      status: checked ? AI_SERVER_PLUGIN_INSTALL_STATUS.ACTIVATED : AI_SERVER_PLUGIN_INSTALL_STATUS.DISABLED,
-    })
-    message.success(result.message)
-    const updated = result.data
-    if (updated != null) {
-      onInstalled(updated)
-    }
-    return updated
-  }
-
   return {
     installGroups,
     isOrgOwner,
-    onUninstall,
-    onStatusChange,
   }
 }

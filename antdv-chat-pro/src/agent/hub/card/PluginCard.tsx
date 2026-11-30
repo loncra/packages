@@ -5,16 +5,16 @@ import {classNames, ICON_SELECT_AVATAR_MODE_VALUE, IconSelect} from '@loncra/ant
 import {type TotalPage} from '@loncra/client/commons'
 import {
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
-  type PluginInstallGroup,
   type UserPluginInstallResult,
-  type UserPluginMetadata
+  type UserPluginMetadata,
+  type UserPluginRequestBody
 } from '@loncra/client/ai'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import {useLocale} from '../../../_util/useLocale'
 import PluginInstallModal from './plugin-install-modal/PluginInstallModal'
 import PluginCardAction from './PluginCardAction'
-import {hasInstallForScope, usePluginInstallActions, type WorkspaceMeta} from './usePluginInstallActions'
+import {hasInstallForScope, usePluginInstallActions} from './usePluginInstallActions'
 import {usePluginInstallForm} from './usePluginInstallForm'
 import useStyle, {AGENT_HUB_CARD_PREFIX} from './style'
 import type {AgentConversationRecord} from '../../conversation'
@@ -54,16 +54,11 @@ const PluginCard = defineComponent({
       onOwnershipChange,
       onManage,
       toggleWorkspace,
-    } = usePluginInstallForm({targetType: props.targetType, workspaces: toRef(props, 'workspaces')})
-    const {installGroups, isOrgOwner, onUninstall, onStatusChange} = usePluginInstallActions({
+    } = usePluginInstallForm({targetType: props.targetType, installs: toRef(props, 'installs'), workspaces: toRef(props, 'workspaces')})
+    const {installGroups, isOrgOwner} = usePluginInstallActions({
       targetType: props.targetType,
       installs: toRef(props, 'installs'),
       self: toRef(props, 'self'),
-      onInstalled: (result: UserPluginInstallResult) => emit('installed', result),
-      onUninstalled: (event: UserPluginMetadata) => {
-        installOpen.value = false
-        emit('uninstalled', event)
-      },
     })
 
     function renderAction(record: PluginCardRecord) {
@@ -76,7 +71,7 @@ const PluginCard = defineComponent({
           targetType={props.targetType}
           onInstall={() => onInstall(record)}
           onInstallOwnership={(ownership: number) => onInstallOwnership(record, ownership)}
-          onManage={(group?: PluginInstallGroup) => onManage(record, group)}
+          onManage={() => onManage(record)}
         />
       )
     }
@@ -174,14 +169,12 @@ const PluginCard = defineComponent({
             ownershipSelectable={isOrgOwner.value}
             toggleWorkspace={toggleWorkspace}
             onOwnershipChange={onOwnershipChange}
-            onStatusChange={(row: UserPluginInstallResult, checked: boolean) => void onStatusChange(row, checked)}
-            onUninstall={(scope: number, selected: WorkspaceMeta[]) => {
-              if (installPackage.value != null) {
-                onUninstall(installPackage.value, scope, selected)
-              }
-            }}
             onUpdate:open={(open: boolean) => installOpen.value = open}
             onInstalled={(result: UserPluginInstallResult) => emit('installed', result)}
+            onUninstalled={(event: UserPluginRequestBody) => {
+              installOpen.value = false
+              emit('uninstalled', event)
+            }}
             v-slots={{
               afterScope: (ctx: Record<string, unknown>) => slots.afterModalScope?.({...ctx, group: installGroup.value}),
               workspaceItemExtra: (ctx: Record<string, unknown>) => slots.workspaceItemExtra?.(ctx),

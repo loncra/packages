@@ -1,4 +1,4 @@
-import {reactive, ref, type Ref} from 'vue'
+import {computed, reactive, ref, type Ref} from 'vue'
 import {getEnumValue, type IdValueMetadata} from '@loncra/client/commons'
 import {
   AGENT_WORKSPACE_TYPE_VALUE,
@@ -13,7 +13,7 @@ import {
 } from '@loncra/client/ai'
 import type {AgentConversationRecord} from '../../conversation'
 import type {PluginCardRecord} from '../types'
-import {hasInstallForScope, scopeGroup} from './usePluginInstallActions'
+import {groupInstallsByPackageId, hasInstallForScope, scopeGroup} from './usePluginInstallActions'
 
 function workspaceScopeOf(
   row: UserPluginInstallResult | undefined,
@@ -62,12 +62,18 @@ function workspaceEntryOf(options: {
 
 export function usePluginInstallForm(options: {
   targetType: string
+  installs: Ref<UserPluginInstallResult[]>
   workspaces: Ref<AgentConversationRecord[]>
 }) {
-  const {targetType, workspaces} = options
+  const {targetType, installs, workspaces} = options
   const installOpen = ref(false)
   const installPackage = ref<PluginCardRecord>()
-  const installGroup = ref<PluginInstallGroup>()
+  // 组数据按 packageId 从最新 installs 派生，宿主刷新后弹窗数据自动回流（不存快照）
+  const installGroup = computed<PluginInstallGroup | undefined>(() =>
+    installPackage.value?.id == null
+      ? undefined
+      : groupInstallsByPackageId(installs.value, targetType).get(installPackage.value.id),
+  )
   const ownershipLocked = ref<number>()
   const installForm = reactive<UserPluginRequestBody>({
     targetType,
@@ -124,7 +130,6 @@ export function usePluginInstallForm(options: {
       return
     }
     installPackage.value = record
-    installGroup.value = undefined
     ownershipLocked.value = undefined
     constructForm(undefined, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
     installOpen.value = true
@@ -135,18 +140,17 @@ export function usePluginInstallForm(options: {
       return
     }
     installPackage.value = record
-    installGroup.value = undefined
     ownershipLocked.value = ownership
     constructForm(undefined, ownership)
     installOpen.value = true
   }
 
-  function onManage(record: PluginCardRecord, group?: PluginInstallGroup): void {
-    if (record.id == null || group == null) {
+  function onManage(record: PluginCardRecord): void {
+    installPackage.value = record
+    const group = installGroup.value
+    if (group == null) {
       return
     }
-    installPackage.value = record
-    installGroup.value = group
     ownershipLocked.value = undefined
     constructForm(
       group,

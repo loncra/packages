@@ -1,4 +1,4 @@
-import {computed, defineComponent, type PropType, ref, type SlotsType, type VNode, watch} from 'vue'
+import {computed, defineComponent, type PropType, ref, type SlotsType, toRef, type VNode, watch} from 'vue'
 import {
   Badge,
   Button,
@@ -7,6 +7,7 @@ import {
   Flex,
   FormItem,
   Modal,
+  Popconfirm,
   type RadioChangeEvent,
   RadioGroup,
   Space,
@@ -34,7 +35,6 @@ import {AuthServerService} from '@loncra/client/auth'
 import {getEnumValue} from '@loncra/client/commons'
 import {
   AgentHubService,
-  AI_SERVER_PLUGIN_INSTALL_STATUS,
   AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
   AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
   type PluginInstallGroup,
@@ -45,8 +45,9 @@ import {classNames, fillLocale} from '@loncra/antdv'
 import type {AgentConversationRecord} from '../../../conversation'
 import {isDefaultWorkspace} from '../../../conversation/useAgentConversations'
 import {useLocale} from '../../../../_util/useLocale'
-import {hasInstallForScope, isUpgradePending, scopeGroup, type WorkspaceMeta} from '../usePluginInstallActions'
+import {hasInstallForScope, isUpgradePending, scopeGroup} from '../usePluginInstallActions'
 import {workspaceRecordsOf} from '../usePluginInstallForm'
+import {usePluginInstallModal} from './usePluginInstallModal'
 import useStyle, {AGENT_HUB_INSTALL_PREFIX} from './style'
 import type {PluginCardRecord, WorkspaceScopeOption} from '../../types'
 import type {Self} from '../../../types'
@@ -77,9 +78,8 @@ const PluginInstallModal = defineComponent({
   emits: {
     'update:open': (_open: boolean) => true,
     installed: (_result: UserPluginInstallResult) => true,
+    uninstalled: (_event: UserPluginRequestBody) => true,
     ownershipChange: (_ownership: number) => true,
-    statusChange: (_row: UserPluginInstallResult, _checked: boolean) => true,
-    uninstall: (_scope: number, _selected: WorkspaceMeta[]) => true,
   },
   slots: Object as SlotsType<{
     afterScope?: (ctx: {form: UserPluginRequestBody; record: PluginCardRecord | undefined; group: PluginInstallGroup | undefined; submit: () => Promise<void>}) => unknown
@@ -97,27 +97,19 @@ const PluginInstallModal = defineComponent({
     const showOwnershipRadio = computed(() =>
       props.group == null && props.ownershipSelectable,
     )
-    const scopedGroup = computed(() => scopeGroup(props.group, form.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER))
-    const scopedRow = computed(() => scopedGroup.value?.userAll ?? scopedGroup.value?.enterprise)
-    const scopedSelected = computed(() => (scopedGroup.value?.workspaces ?? [])
-      .map((item) => item.workspace)
-      .filter((item): item is WorkspaceMeta => item != null))
-    const scopedRows = computed(() => {
-      const scoped = scopedGroup.value
-      if (scoped == null) {
-        return []
-      }
-      return [scoped.userAll ?? scoped.enterprise, ...scoped.workspaces]
-        .filter((row): row is UserPluginInstallResult => row != null)
-    })
-    const statusChecked = computed(() => {
-      const rows = scopedRows.value
-      return rows.length > 0
-        && rows.every((row) => getEnumValue(row.status) === AI_SERVER_PLUGIN_INSTALL_STATUS.ACTIVATED)
-    })
-    const statusLoading = ref(false)
-    watch(() => props.installs, () => {
-      statusLoading.value = false
+    const {
+      scopedRow,
+      scopedSelected,
+      statusChecked,
+      statusLoading,
+      toggleStatus,
+      uninstall,
+    } = usePluginInstallModal({
+      form,
+      group: toRef(props, 'group'),
+      installs: toRef(props, 'installs'),
+      onInstalled: (result: UserPluginInstallResult) => emit('installed', result),
+      onUninstalled: (event: UserPluginRequestBody) => emit('uninstalled', event),
     })
     const showPersonalTab = computed(() =>
       hasInstallForScope(props.group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER),
@@ -263,6 +255,58 @@ const PluginInstallModal = defineComponent({
       )
     }
 
+    // 状态行只在"已安装记录的生效范围 = form 当前范围"时出现：
+    // ALL 记录 + ALL 视图 → 可切换；SPECIFIED 记录 + SPECIFIED 视图 → 只读展示；跨范围一律隐藏
+    function renderStatusItem(): unknown {
+      const hasAllRow = scopedRow.value != null
+      const allScope = form.workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
+      if (props.group == null || hasAllRow !== allScope) {
+        return null
+      }
+      return (
+        <FormItem
+            name="status"
+            layout="horizontal"
+            labelAlign="left"
+            labelCol={{flex: 'auto'}}
+            wrapperCol={{flex: 'auto'}}
+            v-slots={{label: () => {
+                return (
+                    <Space>
+                      <Typography.Text>{locale.value.status}</Typography.Text>
+                      {
+                        scopedRow.value == null
+                            ? (
+                                <Tooltip title={locale.value.statusWorkspaceHelp}>
+                                  <QuestionCircleOutlined />
+                                </Tooltip>
+                            )
+                            : null
+                      }
+                    </Space>
+                )
+              }
+            }}
+        >
+
+          <Flex justify="flex-end">
+            <Popconfirm
+              title={locale.value.statusConfirmTitle}
+              onConfirm={() => void toggleStatus()}
+            >
+              <Switch
+                disabled={scopedRow.value == null}
+                checked-children={locale.value.enable}
+                un-checked-children={locale.value.disable}
+                checked={statusChecked.value}
+                loading={statusLoading.value}
+              />
+            </Popconfirm>
+          </Flex>
+        </FormItem>
+      )
+    }
+
     function renderFormBody(): unknown {
       return (
         <>
@@ -304,49 +348,7 @@ const PluginInstallModal = defineComponent({
               />
             </Flex>
           </FormItem>
-          {props.group != null
-            ? (
-              <FormItem
-                  name="status"
-                  layout="horizontal"
-                  labelAlign="left"
-                  labelCol={{flex: 'auto'}}
-                  wrapperCol={{flex: 'auto'}}
-                  v-slots={{label: () => {
-                      return (
-                          <Space>
-                            <Typography.Text>{locale.value.status}</Typography.Text>
-                            {
-                              scopedRow.value != null
-                                  ? null
-                                  : (
-                                      <Tooltip title={locale.value.statusWorkspaceHelp}>
-                                        <QuestionCircleOutlined />
-                                      </Tooltip>
-                                  )
-                            }
-                          </Space>
-                      )
-                    }
-                  }}
-              >
-
-                <Flex justify="flex-end">
-                  <Switch
-                    disabled={scopedRow.value == null}
-                    checked-children={locale.value.enable}
-                    un-checked-children={locale.value.disable}
-                    checked={statusChecked.value}
-                    loading={statusLoading.value}
-                    onChange={(checked: boolean) => {
-                      statusLoading.value = true
-                      emit('statusChange', scopedRow.value!, checked)
-                    }}
-                  />
-                </Flex>
-              </FormItem>
-            )
-            : null}
+          {renderStatusItem()}
           {props.group != null && (scopedRow.value != null || scopedSelected.value.length > 0)
             ? (
               <FormItem
@@ -358,14 +360,18 @@ const PluginInstallModal = defineComponent({
                   wrapperCol={{flex: 'auto'}}
               >
                 <Flex justify="flex-end">
-                  <Button
-                    danger
-                    size="small"
-                    onClick={() => emit('uninstall', form.scope!, scopedSelected.value)}
-                    v-slots={{icon: () => <DeleteOutlined/>}}
+                  <Popconfirm
+                    title={locale.value.uninstallConfirmTitle}
+                    onConfirm={() => void uninstall()}
                   >
-                    {locale.value.uninstall}
-                  </Button>
+                    <Button
+                      danger
+                      size="small"
+                      v-slots={{icon: () => <DeleteOutlined/>}}
+                    >
+                      {locale.value.uninstall}
+                    </Button>
+                  </Popconfirm>
                 </Flex>
               </FormItem>
             )
