@@ -26,6 +26,13 @@ import {useAgentChat} from './useAgentChat'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
 import useStyle, {AGENT_CHAT_PREFIX} from './style'
 
+
+interface CatalogDisabledMeta {
+    disabled?: { statusName?: string; exception?: string }
+    packageId?: number
+    scope?: number
+}
+
 const AgentChat = defineComponent({
     name: 'LAgent',
     inheritAttrs: false,
@@ -52,12 +59,6 @@ const AgentChat = defineComponent({
         const chat = useAgentChat(props)
         const {modal, message} = useApp()
         const hubLocale = useLocale('AgentHub')
-
-        interface CatalogDisabledMeta {
-            disabled?: { statusName?: string; exception?: string }
-            packageId?: number
-            scope?: number
-        }
 
         function activateFromCatalog(key: string | number): void {
             const option = chat.instruction.findCatalogItem(key)
@@ -176,8 +177,7 @@ const AgentChat = defineComponent({
                                                         binding={chat.binding}
                                                         readLive={chat.readLive}
                                                         slotsOf={(live) => live as SlotConfigType[]}
-                                                        onRestore={() => {
-                                                        }}
+                                                        onRestore={() => {}}
                                                         placeholder={chatLocale.value.placeholder}
                                                         instructionMap={chat.instruction.instructionMap.value}
                                                         onFilterDataSource={chat.filterInstruction}
@@ -220,12 +220,8 @@ const AgentChat = defineComponent({
                                                         }}
                                                         model={chat.options.modelView.value}
                                                         typeChoice={chat.options.typeView.value}
-                                                        onModelClick={(key) => {
-                                                            chat.options.form.modelId = Number(key)
-                                                        }}
-                                                        onTypeClick={(key) => {
-                                                            chat.options.form.type = Number(key)
-                                                        }}
+                                                        onModelClick={(key) => chat.options.form.modelId = Number(key)}
+                                                        onTypeClick={(key) => chat.options.form.type = Number(key)}
                                                         onSubmit={chat.onSubmit}
                                                         onCancel={() => {
                                                             if (chat.current.value) {

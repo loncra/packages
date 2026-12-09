@@ -1,25 +1,28 @@
 ﻿import {type Component, h} from 'vue'
-import {Button, Flex, type MenuItemType, Space} from 'antdv-next'
-import {ApiOutlined, StarOutlined} from '@antdv-next/icons'
+import {type MenuItemType, Space, TypographyText} from 'antdv-next'
+import {ApiOutlined} from '@antdv-next/icons'
 import {ICON_SELECT_AVATAR_MODE_VALUE, type IconFontRenderFn, IconSelect} from '@loncra/antdv'
 import type {InstructionItem} from '@loncra/antdv-chat'
 import type {ModelSettingEntity} from '@loncra/client/ai'
+import {EXECUTE_STATUS_TYPE, isEnumValue} from "@loncra/client";
+import {pluginTypeIcon} from "../hub/hubKinds.ts";
 
 export interface CatalogMenuOptions {
     onActivate?: (key: string) => void
     activateText?: string
 }
 
-interface CatalogDisabledMetadata {
+/*interface CatalogDisabledMetadata {
     disabled?: { statusName?: string; exception?: string }
-}
+}*/
 
-function disabledLabel(item: InstructionItem, key: string, options: CatalogMenuOptions | undefined) {
-    const disabled = (item.metadata as CatalogDisabledMetadata | undefined)?.disabled
+/*function disabledLabel(item: InstructionItem, key: string, options: CatalogMenuOptions | undefined) {
+    //const disabled = (item.metadata as CatalogDisabledMetadata | undefined)?.disabled
     return (
-        <Flex justify="space-between" align="center" gap="small" style="opacity: .45">
-            <span>{item.value}{disabled?.statusName ? `（${disabled.statusName}）` : ''}</span>
-            {options?.onActivate
+        <span class={}>{item.value}</span>
+        /!*<Flex justify="space-between" align="center" gap="small">
+            <span>{item.value}{/!*{disabled?.statusName ? `（${disabled.statusName}）` : ''}*!/}</span>
+            {/!*{options?.onActivate
                 ? (
                     <Button
                         size="small"
@@ -32,10 +35,10 @@ function disabledLabel(item: InstructionItem, key: string, options: CatalogMenuO
                         {options.activateText}
                     </Button>
                 )
-                : null}
-        </Flex>
+                : null}*!/}
+        </Flex>*!/
     )
-}
+}*/
 
 type CatalogGroup = { label: string; icon: Component; children: MenuItemType[] }
 
@@ -48,7 +51,7 @@ function upsertCatalogGroup(groups: Map<string, CatalogGroup>, item: Instruction
     if (!bucket) {
         bucket = {
             label: String(item.metadata?.groupLabel ?? group),
-            icon: group === 'mcp' ? ApiOutlined : StarOutlined,
+            icon: pluginTypeIcon(group),
             children: [],
         }
         groups.set(group, bucket)
@@ -64,10 +67,10 @@ export function toCatalogMenuItems(items: InstructionItem[], options?: CatalogMe
             continue
         }
         const key = String(item.metadata?.group) + ':' + item.id
-        const isDisabled = Boolean((item.metadata as CatalogDisabledMetadata | undefined)?.disabled)
+        const isDisabled = !isEnumValue(item.metadata?.status, EXECUTE_STATUS_TYPE.SUCCESS)
         bucket.children.push({
             key,
-            label: isDisabled ? disabledLabel(item, key, options) : item.value,
+            label: (<TypographyText disabled={isDisabled}>{item.value}</TypographyText>),
             icon: () => (
                 <IconSelect
                     preview
@@ -75,6 +78,7 @@ export function toCatalogMenuItems(items: InstructionItem[], options?: CatalogMe
                     value={String(item.metadata?.icon || ICON_SELECT_AVATAR_MODE_VALUE.INPUT + item.value)}
                 />
             ),
+
         })
     }
     return Array.from(groups.entries()).map(([key, group]) => ({

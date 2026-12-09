@@ -41,7 +41,7 @@ export interface UserMcpPluginInstallMetadata extends AbstractUserPluginInstallS
 }
 
 export interface UserPluginInstallResponseBody {
-    install: PluginInstallMetadata
+    install: UserPluginInstallMetadata
     pluginPackage: McpPackageEntity | SkillPackageEntity
 }
 

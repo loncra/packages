@@ -108,12 +108,11 @@ export const AI_SERVER_API_KEY_MODE = {
     NONE: 30,
 } as const
 
-export const AI_SERVER_PLUGIN_INSTALL_STATUS = {
+/*export const AI_SERVER_PLUGIN_INSTALL_STATUS = {
     PENDING: 10,
     ACTIVATED: 20,
-    DISABLED: 30,
     FAILURE: 99,
-} as const
+} as const*/
 
 
 export const CHAT_BUBBLE_TYPE = {

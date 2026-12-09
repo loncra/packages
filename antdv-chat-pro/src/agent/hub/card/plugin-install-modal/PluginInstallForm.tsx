@@ -214,7 +214,7 @@ const PluginInstallForm = defineComponent({
 
                     <IdNameValueList
                         value={props.form.workspaces}
-                        compare={(option: IdValueMetadata<string, unknown, unknown>, value: IdValueMetadata<string, unknown, unknown>) => option.id === value.id && getEnumValue(option.value) === getEnumValue(value.value)}
+                        //compare={(option: IdValueMetadata<string, unknown, unknown>, value: IdValueMetadata<string, unknown, unknown>) => option.id === value.id && getEnumValue(option.value) === getEnumValue(value.value)}
                         options={workspaceRecords.value}
                         onUpdate:value={updateWorkspace}
                         v-slots={{

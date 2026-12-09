@@ -13,17 +13,17 @@ import {
 } from '@loncra/client/ai'
 import {useLocale} from '../_util/useLocale'
 import {createAgentDraftBinding} from './draft/createAgentDraftBinding'
-import {useAgentHistory} from './history/useAgentHistory'
+import {useAgentHistory} from './history'
 import {toCatalogItems, useAgentInstructionSlots} from './sender/useAgentInstructionSlots'
 import {useAgentChatOptions} from './useAgentChatOptions'
 import {useAgentChatSessions} from './useAgentChatSessions'
 import {useAgentChatSend} from './useAgentChatSend'
 import {getConversationRuns, useAgentStream} from './stream/useAgentStream'
 import {AGENT_RESUME_CONTEXT_KEY} from './bubble/useAgentAssistantContent'
-import type {AgentConversationHost} from './conversation/types'
+import type {AgentConversationHost} from './conversation'
 import type {AgentSession, Self} from './types'
-import type {AgentSenderExpose} from './sender/types.ts'
-import type {BubbleListExpose} from '../bubble-list/types'
+import type {AgentSenderExpose} from './sender'
+import type {BubbleListExpose} from '../bubble-list'
 
 function filterInstruction(keyword: string, dataSource: InstructionItem[]): InstructionItem[] {
     const query = keyword.trim().toLowerCase()
@@ -104,14 +104,19 @@ export function useAgentChat(
         timeText: props.timeText,
     })
 
-    const catalogItems = computed<InstructionItem[]>(() =>
-        toCatalogItems(
-            props.installs,
-            sessions.workspaces.value.find(
-                (workspace) => String(workspace.id) === sessions.currentWorkspaceId(),
-            ),
-        ),
-    )
+    const catalogItems = computed<InstructionItem[]>(() => {
+        const sessionId = sessions.currentWorkspaceId()
+        if (!sessionId) {
+            return []
+        }
+        const find = sessions.workspaces
+            .value
+            .find(workspace => workspace.id === sessionId)
+        if (!find) {
+            return []
+        }
+        return toCatalogItems(props.installs, find)
+    })
 
     const instruction = useAgentInstructionSlots({
         senderRef,

@@ -57,9 +57,7 @@ const AgentSender = defineComponent({
         workspace: Object as PropType<AgentSenderWorkspace>,
         catalogPrefix: String,
         toCatalogMenuItems: Function as PropType<(items: InstructionItem[]) => MenuItemType[]>,
-        onCatalogClick: Function as PropType<
-            (key: string | number, pick: (item: InstructionItem) => void) => void
-        >,
+        onCatalogClick: Function as PropType<(key: string | number, pick: (item: InstructionItem) => void) => void>,
         plusItems: {type: Array as PropType<MenuItemType[]>, default: () => []},
         onPlusClick: Function as PropType<(key: string | number) => void>,
         model: Object as PropType<AgentSenderChoice>,

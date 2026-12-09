@@ -3,87 +3,97 @@ import {Tag} from 'antdv-next'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
 import type {InstructionItem, InstructionMeasure, InstructionSenderHandle} from '@loncra/antdv-chat'
 import type {InstructionBlock} from '@loncra/chat-core'
-import {getEnumName, getEnumValue, type IdValueMetadata} from '@loncra/client/commons'
+import {
+    getEnumName,
+    getEnumValue,
+    type IdValueMetadata,
+    isEnumValue,
+    type NameValueEnumMetadata,
+    YES_OR_NO_TYPE
+} from '@loncra/client/commons'
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
-    AI_SERVER_PLUGIN_INSTALL_STATUS,
+    type BasicPluginWorkspaceMetadata,
+    type PluginInstallStatusMetadata,
+    type PluginPackageMetadata,
     type UserPluginInstallResponseBody,
+    type WorkspacePluginInstallEntity,
 } from '@loncra/client/ai'
 import {pluginTypeIcon} from '../hub/hubKinds'
-import type {AgentConversationRecord} from '../conversation'
+import {type AgentConversationRecord, workspaceKind} from '../conversation'
 import type {AgentSenderExpose} from './types.ts'
 import {AUTH_SERVER_OWNERSHIP} from "@loncra/client";
 
 export const TRIGGER = '/'
 
-function matchesWorkspace(item: UserPluginInstallResponseBody, workspaceId: string | undefined): boolean {
-    return workspaceId != null && (item.workspaces || []).some((workspace) => workspace.id === workspaceId)
+function matchesWorkspace(item: UserPluginInstallResponseBody, workspace: AgentConversationRecord): boolean {
+    const workspacePluginInstall = item.install as WorkspacePluginInstallEntity
+    return (workspacePluginInstall.workspaces || []).some((uw) => uw.id === workspace.id && workspaceKind(workspace) === getEnumValue(uw.value))
 }
 
 function appliesToWorkspace(
     row: UserPluginInstallResponseBody,
-    workspaceId: string | undefined,
-    workspaceEnterprise: boolean,
+    workspace: AgentConversationRecord,
 ): boolean {
-    if (getEnumValue(row.ownership) === AUTH_SERVER_OWNERSHIP.ENTERPRISE && !workspaceEnterprise) {
+    if (isEnumValue(row.install.ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) && !isEnumValue(workspace.ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE)) {
         return false
     }
-    if (getEnumValue(row.scope) === AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED) {
-        return matchesWorkspace(row, workspaceId)
+    if (isEnumValue(row.install.scope,AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
+        return matchesWorkspace(row, workspace)
     }
     return true
 }
 
 function layerOrder(item: UserPluginInstallResponseBody): number {
-    return getEnumValue(item.ownership) === AUTH_SERVER_OWNERSHIP.ENTERPRISE ? 0 : 1
+    return isEnumValue(item.install.ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) ? 0 : 1
 }
 
-function toCatalogItem(item: UserPluginInstallResponseBody): InstructionItem {
-    const targetType = getEnumValue(item.type)
-    const usable = getEnumValue(item.status) === AI_SERVER_PLUGIN_INSTALL_STATUS.ACTIVATED
+function toCatalogItem(
+    item: PluginInstallStatusMetadata,
+    pluginPackage: PluginPackageMetadata,
+    type:NameValueEnumMetadata<string> | string,
+    scope:NameValueEnumMetadata<number> | number
+): InstructionItem {
+    const targetType = getEnumValue(type)
     return {
-        id: String(targetType + ':' + item.pluginPackage.id),
-        value: item.pluginPackage.name,
+        id: String(targetType + ':' + pluginPackage.id),
+        value: pluginPackage.name,
         metadata: {
             trigger: TRIGGER,
             group: targetType,
-            groupLabel: getEnumName(item.type),
+            groupLabel: getEnumName(type),
             slotPrefix: targetType,
-            icon: item.pluginPackage.icon,
-            packageId: item.pluginPackage.id,
-            scope: getEnumValue(item.scope),
-            disabled: usable ? undefined : {
-                statusName: getEnumName(item.status) ?? '',
-                exception: item.exception,
-            },
+            icon: pluginPackage.icon,
+            packageId: pluginPackage.id,
+            scope: getEnumValue(scope),
+            status:item.status,
+            exception:item.exception,
         },
     }
 }
 
-function pickActive(
+/*function pickActive(
     list: { item: UserPluginInstallResponseBody; order: number }[],
 ): { item: UserPluginInstallResponseBody; order: number } | undefined {
-    let active = list[0]
+    //let active = list[0]
     for (const candidate of list) {
-        if (getEnumValue(candidate.item.status) !== AI_SERVER_PLUGIN_INSTALL_STATUS.DISABLED) {
-            active = candidate
-            break
+        if (isEnumValue(candidate.item.install.enabled, YES_OR_NO_TYPE.YES)) {
+            return candidate
         }
     }
-    return active
-}
+    //return active
+}*/
 
 function groupInstalls(
     installs: UserPluginInstallResponseBody[],
-    workspaceId: string | undefined,
-    workspaceEnterprise: boolean,
+    workspace:AgentConversationRecord,
 ): Map<string, { item: UserPluginInstallResponseBody; order: number }[]> {
     const grouped = new Map<string, { item: UserPluginInstallResponseBody; order: number }[]>()
     for (const item of installs) {
-        if (!item.pluginPackage || !appliesToWorkspace(item, workspaceId, workspaceEnterprise)) {
+        if (!item.pluginPackage || !appliesToWorkspace(item, workspace)) {
             continue
         }
-        const targetType = getEnumValue(item.type)
+        const targetType = getEnumValue(item.install.type)
         const id = String(targetType + ':' + item.pluginPackage.id)
         const list = grouped.get(id) ?? []
         list.push({item, order: layerOrder(item)})
@@ -94,17 +104,36 @@ function groupInstalls(
 
 export function toCatalogItems(
     installs: UserPluginInstallResponseBody[],
-    workspace: AgentConversationRecord | undefined
+    workspace: AgentConversationRecord
 ): InstructionItem[] {
-    const workspaceId = workspace?.id == null ? undefined : String(workspace.id)
-    const workspaceEnterprise = getEnumValue(workspace?.ownership) === AUTH_SERVER_OWNERSHIP.ENTERPRISE
 
     const items: InstructionItem[] = []
-    for (const list of groupInstalls(installs, workspaceId, workspaceEnterprise).values()) {
+    for (const list of groupInstalls(installs, workspace).values()) {
         list.sort((a, b) => a.order - b.order)
-        const active = pickActive(list)
-        if (active) {
-            items.push(toCatalogItem(active.item))
+        for (const candidate of list) {
+            if (isEnumValue(candidate.item.install.scope,AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
+                const workspacePluginInstall = candidate.item.install as WorkspacePluginInstallEntity
+                const workspaceInstall = (workspacePluginInstall.workspaces || []).find(uw => uw.id === workspace.id && workspaceKind(workspace) === getEnumValue(uw.value))
+                if (isEnumValue(workspaceInstall?.enabled, YES_OR_NO_TYPE.YES)) {
+                    const item = toCatalogItem(
+                        workspaceInstall as BasicPluginWorkspaceMetadata,
+                        candidate.item.pluginPackage,
+                        candidate.item.install.type,
+                        candidate.item.install.scope
+                    )
+                    items.push(item)
+                    break
+                }
+            } else if (isEnumValue(candidate.item.install.scope,AI_SERVER_PLUGIN_INSTALL_SCOPE.ALL) && isEnumValue(candidate.item.install?.enabled, YES_OR_NO_TYPE.YES)) {
+                const item = toCatalogItem(
+                    candidate.item.install,
+                    candidate.item.pluginPackage,
+                    candidate.item.install.type,
+                    candidate.item.install.scope
+                )
+                items.push(item)
+                break
+            }
         }
     }
     return items
