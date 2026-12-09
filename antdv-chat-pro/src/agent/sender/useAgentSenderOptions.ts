@@ -1,16 +1,9 @@
-import {computed, h, reactive, ref, type Ref, watch} from 'vue'
+import {computed, h, reactive, ref, watch} from 'vue'
 import type {MenuItemType} from 'antdv-next'
-import {
-    FolderOpenOutlined,
-    FolderOutlined,
-    ProfileOutlined,
-    QuestionCircleOutlined,
-    RobotOutlined,
-} from '@antdv-next/icons'
+import {FolderOpenOutlined, FolderOutlined} from '@antdv-next/icons'
 import {
     getEnumValue,
     type IdValueMetadata,
-    isEnumValue,
     ResourceServerService,
     SYSTEM_ENUM_TYPE,
     SYSTEM_MODULE_NAME
@@ -19,48 +12,39 @@ import {
     AI_SERVER_AGENT_CHAT_TYPE,
     AI_SERVER_MODEL_TYPE,
     type ModelSettingEntity,
-    ModelSettingService
+    ModelSettingService,
 } from '@loncra/client/ai'
 import {useIconFontRender} from '@loncra/antdv'
-import {toModelMenuItems} from './sender/agentMenus'
-import type {AgentSenderChoice, AgentSenderWorkspace} from './sender/types.ts'
-import {isDefaultWorkspace, isWorkspaceConversation} from './conversation/useAgentConversations'
-import type {AgentConversationRecord} from './conversation'
-import type {AgentSession} from './types'
+import {useLocale} from '../../_util/useLocale'
+import {chatTypeIcon, toModelMenuItems} from './agentMenus'
+import {typeColor, workspaceChipColor} from './senderKinds'
+import {isDefaultWorkspace} from '../conversation/useAgentConversations'
+import type {AgentChatTarget} from '../types'
+import type {AgentSenderChoice, AgentSenderWorkspace} from './types.ts'
 
-function typeIcon(type: number) {
-    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.ASK)) {
-        return QuestionCircleOutlined
-    }
-    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.PLAN)) {
-        return ProfileOutlined
-    }
-    return RobotOutlined
+interface AgentChatOptionData {
+    models: ModelSettingEntity[]
+    types: IdValueMetadata<number, string>[]
 }
 
-function typeColor(type: number): string {
-    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.ASK)) {
-        return 'cyan'
+let optionDataCache: AgentChatOptionData | undefined
+
+async function loadAgentChatOptionData(): Promise<AgentChatOptionData> {
+    if (!optionDataCache) {
+        const modelSettingService = new ModelSettingService()
+        const enumerate = await ResourceServerService.getServiceEnumerate<number, string>(
+            SYSTEM_MODULE_NAME.AI_SERVER,
+            SYSTEM_ENUM_TYPE.AGENT_CHAT_TYPE_ENUM,
+        )
+        const model = await modelSettingService.findEnabled({
+            'filter_[type_eq]': AI_SERVER_MODEL_TYPE.CHAT,
+        })
+        optionDataCache = {models: model.data || [], types: enumerate.data || []}
     }
-    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.PLAN)) {
-        return 'pink'
-    }
-    return 'purple'
+    return optionDataCache
 }
 
-const TONE_COLORS: Record<string, string> = {primary: 'blue', success: 'green', warning: 'gold'}
-
-function workspaceChipColor(workspace: AgentConversationRecord, tone: string | undefined): string {
-    if (tone !== undefined) {
-        return TONE_COLORS[tone] ?? 'default'
-    }
-    return isDefaultWorkspace(getEnumValue(workspace.type)) ? 'blue' : 'green'
-}
-
-function workspaceChip(
-    workspace: AgentConversationRecord | undefined,
-    label: string,
-): AgentSenderWorkspace | undefined {
+function workspaceChip(workspace: AgentChatTarget['workspace'], label: string): AgentSenderWorkspace | undefined {
     const name = workspace?.name
     if (!workspace || !name) {
         return undefined
@@ -73,11 +57,10 @@ function workspaceChip(
     }
 }
 
-export function useAgentChatOptions(options: {
-    current: Ref<AgentSession | undefined>
-    conversations: Ref<AgentConversationRecord[]>
-    workspaceLabel: () => string
+export function useAgentSenderOptions(options: {
+    target: () => AgentChatTarget | undefined
 }) {
+    const locale = useLocale('AgentChat')
     const iconFontRender = useIconFontRender()
     const models = ref<ModelSettingEntity[]>([])
     const types = ref<IdValueMetadata<number, string>[]>([])
@@ -89,21 +72,14 @@ export function useAgentChatOptions(options: {
     })
 
     async function loadOptions(): Promise<void> {
-        const modelSettingService = new ModelSettingService()
-        const enumerate = await ResourceServerService.getServiceEnumerate<number, string>(
-            SYSTEM_MODULE_NAME.AI_SERVER,
-            SYSTEM_ENUM_TYPE.AGENT_CHAT_TYPE_ENUM,
-        )
-        types.value = enumerate.data || []
+        const cached = await loadAgentChatOptionData()
+        models.value = cached.models
+        types.value = cached.types
         typeOptions.value = types.value.map((item) => ({
             key: String(item.id),
             label: item.value,
-            icon: () => h(typeIcon(Number(item.id))),
+            icon: () => h(chatTypeIcon(item.id)),
         }))
-        const model = await modelSettingService.findEnabled({
-            'filter_[type_eq]': AI_SERVER_MODEL_TYPE.CHAT,
-        })
-        models.value = model.data || []
         modelOptions.value = toModelMenuItems(models.value, iconFontRender)
         const first = models.value[0]
         if (form.modelId == null && first?.id != null) {
@@ -111,17 +87,13 @@ export function useAgentChatOptions(options: {
         }
     }
 
+    void loadOptions()
+
     const currentModel = computed(() => models.value.find((item) => item.id === form.modelId))
 
     const workspaceView = computed<AgentSenderWorkspace | undefined>(() => {
-        const session = options.current.value
-        if (!session) {
-            return undefined
-        }
-        const workspace = isWorkspaceConversation(getEnumValue(session.type))
-            ? options.conversations.value.find((item) => item.id === session.parentId)
-            : session
-        return workspaceChip(workspace, options.workspaceLabel())
+        const target = options.target()
+        return target ? workspaceChip(target.workspace, locale.value.workspace) : undefined
     })
 
     const modelView = computed<AgentSenderChoice | undefined>(() => {
@@ -147,7 +119,7 @@ export function useAgentChatOptions(options: {
         }
     })
 
-    function applyConversationModel(session: AgentSession | undefined): void {
+    function applyConversationModel(session: AgentChatTarget['conversation']): void {
         if (!session) {
             form.modelId = undefined
             form.type = AI_SERVER_AGENT_CHAT_TYPE.AGENT
@@ -161,16 +133,13 @@ export function useAgentChatOptions(options: {
         }
     }
 
-    watch(options.current, (session) => applyConversationModel(session))
+    watch(() => options.target(), (target) => {
+        applyConversationModel(target ? (target.conversation ?? target.workspace) : undefined)
+    })
 
     return {
         form,
-        models,
-        types,
-        modelOptions,
-        typeOptions,
         loadOptions,
-        currentModel,
         workspaceView,
         modelView,
         typeView,

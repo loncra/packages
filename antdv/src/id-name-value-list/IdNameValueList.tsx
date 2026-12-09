@@ -2,7 +2,7 @@ import {computed, defineComponent, type PropType, type Ref, type SlotsType} from
 import {Checkbox, Flex, Typography} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {classNames, useFormItemTrigger, useTwoWayModel} from '@loncra/antdv'
-import {getEnumValue, type IdNameValueMetadata, type IdValueMetadata} from '@loncra/client/commons'
+import {type IdNameValueMetadata, type IdValueMetadata} from '@loncra/client/commons'
 import useStyle, {ID_NAME_VALUE_LIST_PREFIX} from './style'
 
 const IdNameValueList = defineComponent({
@@ -15,7 +15,7 @@ const IdNameValueList = defineComponent({
         rootClass: {type: String},
         getId: {
             type: Function as PropType<(option: IdValueMetadata<string,unknown, unknown>) => string>,
-            default: (option: IdValueMetadata<string,unknown, unknown>) => option.id + ":" + getEnumValue(option.value)
+            default: (item: IdValueMetadata<string,unknown, unknown>) => item.id
         }
     },
     emits: {

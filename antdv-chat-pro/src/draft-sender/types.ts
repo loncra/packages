@@ -1,7 +1,9 @@
 import type {Ref} from 'vue'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
-import type {InstructionSenderHandle} from '@loncra/antdv-chat'
+import type {InstructionSenderHandle, InstructionSenderSlots} from '@loncra/antdv-chat'
 import type {DraftRestoreResult} from '@loncra/chat-core'
+
+export type DraftSenderSlots = InstructionSenderSlots
 
 export interface DraftBinding<TLive> {
     key: () => string | undefined

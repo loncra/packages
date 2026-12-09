@@ -1,4 +1,4 @@
-import {defineComponent, type PropType, ref, shallowRef, watch} from 'vue'
+import {defineComponent, type PropType, ref, shallowRef, type SlotsType, watch} from 'vue'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
 import type {DraftRestoreResult} from '@loncra/chat-core'
 import {
@@ -7,7 +7,7 @@ import {
     type InstructionSenderExpose,
     type InstructionSenderProps,
 } from '@loncra/antdv-chat'
-import type {DraftBinding} from './types'
+import type {DraftBinding, DraftSenderSlots} from './types'
 import {useDraftSender} from './useDraftSender'
 
 const DraftSender = defineComponent({
@@ -47,6 +47,7 @@ const DraftSender = defineComponent({
         submit: (_value: string, _slotConfig?: SlotConfigType[]) => true,
         cancel: () => true,
     },
+    slots: Object as SlotsType<DraftSenderSlots>,
     setup(props, {attrs, slots, emit, expose}) {
         const slotsState = shallowRef<SlotConfigType[]>([...(props.slotConfig ?? [])])
         const innerRef = ref<InstructionSenderExpose>()

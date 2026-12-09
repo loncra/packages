@@ -1,4 +1,4 @@
-import {computed, defineComponent, h, type PropType, type Ref, ref, toRef, unref} from 'vue'
+import {computed, defineComponent, h, type PropType, type Ref, ref, type SlotsType, toRef, unref} from 'vue'
 import {Flex, Space} from 'antdv-next'
 import {Sender} from '@antdv-next/x'
 import type {SenderRef, SlotConfigType} from '@antdv-next/x/dist/sender/interface'
@@ -9,6 +9,7 @@ import type {
     InstructionSenderClasses,
     InstructionSenderHandle,
     InstructionSenderProps,
+    InstructionSenderSlots,
     InstructionSenderStyles,
 } from './types'
 import InstructionSenderPanel from './InstructionSenderPanel'
@@ -60,7 +61,13 @@ const InstructionSender = defineComponent({
         classes: Object as PropType<InstructionSenderClasses>,
         styles: Object as PropType<InstructionSenderStyles>,
     },
-    emits: ['submit', 'cancel', 'change', 'pasteFile'],
+    emits: {
+        submit: (_value: string, _slotConfig?: SlotConfigType[]) => true,
+        cancel: () => true,
+        change: (_value: string, _event?: Event, _slotConfig?: SlotConfigType[]) => true,
+        pasteFile: (_fileList: FileList) => true,
+    },
+    slots: Object as SlotsType<InstructionSenderSlots>,
     setup(props, {emit, slots, attrs, expose}) {
         const config = useConfig()
         const prefixCls = computed(() =>

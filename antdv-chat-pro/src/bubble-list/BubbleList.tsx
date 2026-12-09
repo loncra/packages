@@ -1,13 +1,14 @@
-import {computed, defineComponent, h, type PropType, toRef} from 'vue'
+import {computed, defineComponent, h, type PropType, type SlotsType, toRef} from 'vue'
 import {BubbleList as AxBubbleList} from '@antdv-next/x'
 import {Button, Flex} from 'antdv-next'
 import {VerticalAlignBottomOutlined} from '@antdv-next/icons'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import type {RoleType} from '@antdv-next/x/dist/bubble/interface'
+import type {PageDirection} from '@loncra/chat-core'
 import {classNames} from '@loncra/antdv'
 import {createBubbleListRole, useBubbleList} from './useBubbleList'
 import useStyle, {BUBBLE_LIST_PREFIX} from './style'
-import type {BubbleListItem, BubbleRenderRow, BubbleSession} from './types'
+import type {BubbleListItem, BubbleListSlots, BubbleRenderRow, BubbleSession} from './types'
 
 const slotNames = ['extra', 'avatar', 'header', 'contentRender', 'footer'] as const
 
@@ -32,7 +33,12 @@ const BubbleList = defineComponent({
         },
         rootClass: String,
     },
-    emits: ['loadPage', 'reloadLastPage', 'visibleItems'],
+    emits: {
+        loadPage: (_tag: PageDirection, _scrollBox: HTMLElement) => true,
+        reloadLastPage: () => true,
+        visibleItems: (_items: BubbleListItem[], _scrollBox: HTMLElement) => true,
+    },
+    slots: Object as SlotsType<BubbleListSlots>,
     setup(props, {emit, slots, attrs, expose}) {
         const sessionRef = toRef(props, 'session')
         const config = useConfig()
@@ -87,10 +93,10 @@ const BubbleList = defineComponent({
             if (!slot) {
                 return undefined
             }
-            return (slotProps: { index: number }) => slot({
-                ...slotProps,
-                item: domainItems.value[slotProps.index],
-            })
+            return (slotProps: { index: number }) => {
+                const item = domainItems.value[slotProps.index]
+                return item ? slot({...slotProps, item}) : undefined
+            }
         }
 
         return () => {

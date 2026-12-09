@@ -60,3 +60,12 @@ export interface BubbleSession<T extends BubbleListItem = BubbleListItem> {
         last: boolean
     }
 }
+
+export interface BubbleListSlots {
+    extra?: (props: { index: number; item: BubbleListItem }) => unknown
+    avatar?: (props: { index: number; item: BubbleListItem }) => unknown
+    header?: (props: { index: number; item: BubbleListItem }) => unknown
+    contentRender?: (props: { index: number; item: BubbleListItem }) => unknown
+    footer?: (props: { index: number; item: BubbleListItem }) => unknown
+    bubbleListAfter?: () => unknown
+}

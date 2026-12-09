@@ -1,44 +1,27 @@
 ﻿import {type Component, h} from 'vue'
 import {type MenuItemType, Space, TypographyText} from 'antdv-next'
-import {ApiOutlined} from '@antdv-next/icons'
+import {ApiOutlined, ProfileOutlined, QuestionCircleOutlined, RobotOutlined} from '@antdv-next/icons'
 import {ICON_SELECT_AVATAR_MODE_VALUE, type IconFontRenderFn, IconSelect} from '@loncra/antdv'
 import type {InstructionItem} from '@loncra/antdv-chat'
 import type {ModelSettingEntity} from '@loncra/client/ai'
+import {AI_SERVER_AGENT_CHAT_TYPE} from '@loncra/client/ai'
 import {EXECUTE_STATUS_TYPE, isEnumValue} from "@loncra/client";
 import {pluginTypeIcon} from "../hub/hubKinds.ts";
 
-export interface CatalogMenuOptions {
-    onActivate?: (key: string) => void
-    activateText?: string
+export function catalogItemKey(item: InstructionItem): string {
+    return String(item.metadata?.group) + ':' + item.id
 }
 
-/*interface CatalogDisabledMetadata {
-    disabled?: { statusName?: string; exception?: string }
-}*/
-
-/*function disabledLabel(item: InstructionItem, key: string, options: CatalogMenuOptions | undefined) {
-    //const disabled = (item.metadata as CatalogDisabledMetadata | undefined)?.disabled
-    return (
-        <span class={}>{item.value}</span>
-        /!*<Flex justify="space-between" align="center" gap="small">
-            <span>{item.value}{/!*{disabled?.statusName ? `（${disabled.statusName}）` : ''}*!/}</span>
-            {/!*{options?.onActivate
-                ? (
-                    <Button
-                        size="small"
-                        type="text"
-                        onClick={(e: MouseEvent) => {
-                            e.stopPropagation()
-                            options.onActivate!(key)
-                        }}
-                    >
-                        {options.activateText}
-                    </Button>
-                )
-                : null}*!/}
-        </Flex>*!/
-    )
-}*/
+export function chatTypeIcon(key: string | number | undefined) {
+    const type = Number(key)
+    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.ASK)) {
+        return QuestionCircleOutlined
+    }
+    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.PLAN)) {
+        return ProfileOutlined
+    }
+    return RobotOutlined
+}
 
 type CatalogGroup = { label: string; icon: Component; children: MenuItemType[] }
 
@@ -59,17 +42,16 @@ function upsertCatalogGroup(groups: Map<string, CatalogGroup>, item: Instruction
     return bucket
 }
 
-export function toCatalogMenuItems(items: InstructionItem[], options?: CatalogMenuOptions): MenuItemType[] {
+export function toCatalogMenuItems(items: InstructionItem[]): MenuItemType[] {
     const groups = new Map<string, CatalogGroup>()
     for (const item of items) {
         const bucket = upsertCatalogGroup(groups, item)
         if (!bucket) {
             continue
         }
-        const key = String(item.metadata?.group) + ':' + item.id
         const isDisabled = !isEnumValue(item.metadata?.status, EXECUTE_STATUS_TYPE.SUCCESS)
         bucket.children.push({
-            key,
+            key: catalogItemKey(item),
             label: (<TypographyText disabled={isDisabled}>{item.value}</TypographyText>),
             icon: () => (
                 <IconSelect

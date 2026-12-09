@@ -1,7 +1,7 @@
-import {type CSSProperties, defineComponent, type PropType, type Ref, Teleport} from 'vue'
+import {type CSSProperties, defineComponent, type PropType, type Ref, type SlotsType, Teleport} from 'vue'
 import {Popover} from 'antdv-next'
 import {classNames} from '@loncra/antdv'
-import type {InstructionItem} from './types'
+import type {InstructionItem, InstructionSenderPanelSlots} from './types'
 
 const InstructionSenderPanel = defineComponent({
     name: 'LInstructionSenderPanel',
@@ -27,6 +27,7 @@ const InstructionSenderPanel = defineComponent({
         anchorClass: String,
         anchorStyle: Object as PropType<Record<string, string | number>>,
     },
+    slots: Object as SlotsType<InstructionSenderPanelSlots>,
     setup(props, {slots}) {
         return () => (
             <Teleport to="body">

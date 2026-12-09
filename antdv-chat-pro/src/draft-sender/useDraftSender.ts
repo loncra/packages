@@ -1,6 +1,6 @@
 import {nextTick, onBeforeUnmount, onMounted, onUnmounted, watch} from 'vue'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
-import {decideDraftRestore, type DraftRestoreResult, isPlaceholderDraft} from '@loncra/chat-core'
+import {type DraftRestoreResult} from '@loncra/chat-core'
 import type {UseDraftSenderOptions} from './types'
 
 const PERSIST_DEBOUNCE_MS = 400
@@ -69,6 +69,7 @@ export function useDraftSender<TLive>(options: UseDraftSenderOptions<TLive>) {
         persistDebounced.cancel()
         const binding = options.binding()
         if (!binding.key()) {
+            options.slots.value = []
             options.onRestore(missing())
             return
         }
@@ -76,15 +77,13 @@ export function useDraftSender<TLive>(options: UseDraftSenderOptions<TLive>) {
         try {
             const live = await binding.load()
             if (live == null) {
+                options.slots.value = []
                 options.onRestore(missing())
                 return
             }
             const slots = options.slotsOf(live)
-            const decision = decideDraftRestore(slots, isPlaceholderDraft(options.slots.value))
-            if (decision.applySlots && decision.slots) {
-                options.slots.value = decision.slots
-            }
-            options.onRestore({...decision, live})
+            options.slots.value = slots
+            options.onRestore({found: true, applySlots: true, slots, live})
         } finally {
             await nextTick()
             hydrating = false

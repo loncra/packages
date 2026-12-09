@@ -1,78 +1,39 @@
-import {computed, defineComponent, h, type PropType, ref} from 'vue'
-import type {MenuInfo, MenuItemType} from 'antdv-next'
+import {computed, defineComponent, h, type PropType, ref, type SlotsType, type VNode} from 'vue'
+import type {MenuInfo} from 'antdv-next'
 import {Button, Dropdown, Menu, Tag} from 'antdv-next'
-import {ApiOutlined, PlusOutlined, ProfileOutlined, QuestionCircleOutlined, RobotOutlined,} from '@antdv-next/icons'
-import {isEnumValue} from '@loncra/client/commons'
-import {AI_SERVER_AGENT_CHAT_TYPE} from '@loncra/client/ai'
+import {ApiOutlined, PlusOutlined} from '@antdv-next/icons'
 import {SenderHeader} from '@antdv-next/x'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
-import type {DraftRestoreResult} from '@loncra/chat-core'
 import {classNames, useIconFontRender} from '@loncra/antdv'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
-import DraftSender, {type DraftBinding, type DraftSenderExpose} from '../../draft-sender'
-import {type InstructionItem, type InstructionSenderProps,} from '@loncra/antdv-chat'
-import type {AgentSenderChoice, AgentSenderWorkspace} from './types.ts'
+import DraftSender, {type DraftSenderExpose} from '../../draft-sender'
+import type {InstructionItem} from '@loncra/antdv-chat'
+import type {UserPluginInstallResponseBody} from '@loncra/client/ai'
+import type {AgentChatTarget, Self} from '../types'
+import type {AgentChatSentPayload, AgentSenderChoice, AgentSenderSlots} from './types.ts'
+import {chatTypeIcon, toCatalogMenuItems} from './agentMenus'
+import {PLUGIN_TRIGGER} from '../constants.ts'
+import {useAgentSender} from './useAgentSender'
 import useStyle from './style'
-
-function chatTypeIcon(key: string | undefined) {
-    const type = Number(key)
-    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.ASK)) {
-        return QuestionCircleOutlined
-    }
-    if (isEnumValue(type, AI_SERVER_AGENT_CHAT_TYPE.PLAN)) {
-        return ProfileOutlined
-    }
-    return RobotOutlined
-}
-
+import type {RenderItem} from "antdv-next/dist/menu/menu";
 
 const AgentSender = defineComponent({
     name: 'LAgentSender',
     inheritAttrs: false,
     props: {
-        binding: {type: Object as PropType<DraftBinding<any>>, required: true},
-        readLive: {type: Function as PropType<() => unknown>, required: true},
-        slotsOf: {type: Function as PropType<(live: unknown) => SlotConfigType[]>, required: true},
-        onRestore: {
-            type: Function as PropType<(result: DraftRestoreResult<unknown, SlotConfigType[]>) => void>,
-            required: true,
-        },
-        saveSource: {default: undefined},
-        onFilterDataSource: {
-            type: Function as PropType<InstructionSenderProps['onFilterDataSource']>,
-            required: true,
-        },
-        senderInsertInstruction: {
-            type: Function as PropType<InstructionSenderProps['senderInsertInstruction']>,
-            required: true,
-        },
-        createInstructionSlot: {
-            type: Function as PropType<InstructionSenderProps['createInstructionSlot']>,
-            required: true,
-        },
-        slotConfig: Array as PropType<SlotConfigType[]>,
-        placeholder: String,
-        instructionMap: Object as PropType<Record<string, InstructionItem[]>>,
-        isRunning: {type: Boolean, default: false},
-        workspace: Object as PropType<AgentSenderWorkspace>,
-        catalogPrefix: String,
-        toCatalogMenuItems: Function as PropType<(items: InstructionItem[]) => MenuItemType[]>,
-        onCatalogClick: Function as PropType<(key: string | number, pick: (item: InstructionItem) => void) => void>,
-        plusItems: {type: Array as PropType<MenuItemType[]>, default: () => []},
-        onPlusClick: Function as PropType<(key: string | number) => void>,
-        model: Object as PropType<AgentSenderChoice>,
-        typeChoice: Object as PropType<AgentSenderChoice>,
-        onModelClick: Function as PropType<(key: string | number) => void>,
-        onTypeClick: Function as PropType<(key: string | number) => void>,
+        self: {type: Object as PropType<Self>, required: true},
+        target: Object as PropType<AgentChatTarget>,
+        installs: {type: Array as PropType<UserPluginInstallResponseBody[]>, default: () => []},
         prefixCls: String,
         rootClass: String,
     },
     emits: {
         pasteFile: (_fileList: FileList) => true,
-        submit: (_value: string, _slotConfig?: SlotConfigType[]) => true,
         change: (_value: string, _event?: Event, _slotConfig?: SlotConfigType[]) => true,
-        cancel: () => true,
+        sent: (_payload: AgentChatSentPayload) => true,
+        canceled: () => true,
     },
+    slots: Object as SlotsType<AgentSenderSlots>,
     setup(props, {attrs, slots, emit, expose}) {
         const draftRef = ref<DraftSenderExpose>()
         const config = useConfig()
@@ -82,14 +43,14 @@ const AgentSender = defineComponent({
         )
         const [hashId, cssVarCls] = useStyle(prefixCls)
 
-        function slashSelectedKeys(items: InstructionItem[], activeIndex: number): string[] {
-            const item = items[activeIndex]
-            const group = item?.metadata?.group
-            if (!item?.id || typeof group !== 'string' || !group) {
-                return []
-            }
-            return [group + ':' + item.id]
-        }
+        const sender = useAgentSender({
+            draftRef,
+            self: () => props.self,
+            target: () => props.target,
+            installs: () => props.installs,
+            onSent: (payload) => emit('sent', payload),
+            onCanceled: () => emit('canceled'),
+        })
 
         expose({
             flush: () => draftRef.value?.flush() ?? Promise.resolve(),
@@ -99,6 +60,24 @@ const AgentSender = defineComponent({
             getSender: () => draftRef.value?.getSender(),
         })
 
+        function renderChoice(
+            choice: AgentSenderChoice | undefined,
+            onClick: (key: string | number) => void,
+            button: (choice: AgentSenderChoice) => VNode,
+        ) {
+            if (!choice) {
+                return null
+            }
+            return (
+                <Dropdown
+                    menu={{selectable: true, items: choice.items, selectedKeys: choice.selectedKeys}}
+                    onMenuClick={(info: MenuInfo) => onClick(info.key)}
+                >
+                    {button(choice)}
+                </Dropdown>
+            )
+        }
+
         return () => {
             const catalogClass = classNames(
                 prefixCls.value,
@@ -107,29 +86,27 @@ const AgentSender = defineComponent({
                 props.rootClass,
                 `${prefixCls.value}-catalog`,
             )
-            const plusDisabled = props.plusItems.length === 0 || props.isRunning
-            const workspace = props.workspace
+            const plusDisabled = sender.catalogItems.value.length === 0 || sender.running.value
+            const workspace = sender.workspaceView.value
             return (
                 <DraftSender
                     {...attrs}
                     ref={draftRef}
-                    binding={props.binding}
-                    readLive={props.readLive}
-                    slotsOf={props.slotsOf}
-                    onRestore={props.onRestore}
-                    saveSource={props.saveSource}
-                    slotConfig={props.slotConfig}
-                    placeholder={props.placeholder}
-                    instructionMap={props.instructionMap}
-                    onFilterDataSource={props.onFilterDataSource}
-                    senderInsertInstruction={props.senderInsertInstruction}
-                    createInstructionSlot={props.createInstructionSlot}
+                    binding={sender.binding}
+                    readLive={sender.readLive}
+                    slotsOf={sender.slotsOf}
+                    onRestore={sender.onRestore}
+                    placeholder={sender.placeholder.value}
+                    instructionMap={sender.instructionMap.value}
+                    onFilterDataSource={sender.filterInstruction}
+                    senderInsertInstruction={sender.senderInsertInstruction}
+                    createInstructionSlot={sender.createInstructionSlot}
                     onPasteFile={(fileList: FileList) => emit('pasteFile', fileList)}
-                    onSubmit={(value: string, slotConfig?: SlotConfigType[]) => emit('submit', value, slotConfig)}
+                    onSubmit={(value: string, slotConfig?: SlotConfigType[]) => sender.onSubmit(value, slotConfig)}
                     onChange={(value: string, event?: Event, slotConfig?: SlotConfigType[]) =>
                         emit('change', value, event, slotConfig)
                     }
-                    onCancel={() => emit('cancel')}
+                    onCancel={() => sender.onCancel()}
                     v-slots={{
                         header: workspace
                             ? () => (
@@ -148,27 +125,35 @@ const AgentSender = defineComponent({
                                 </SenderHeader>
                             )
                             : slots.header,
-                        instructionListRender: props.catalogPrefix
-                            ? (slotProps: {
-                                items: InstructionItem[]
-                                prefix: string
-                                activeIndex: number
-                                pick: (item: InstructionItem) => void
-                            }) => {
-                                if (slotProps.prefix !== props.catalogPrefix || !props.toCatalogMenuItems) {
-                                    return slots.instructionListRender?.(slotProps)
-                                }
-                                return (
-                                    <Menu
-                                        class={catalogClass}
-                                        items={props.toCatalogMenuItems(slotProps.items)}
-                                        selectable={false}
-                                        selectedKeys={slashSelectedKeys(slotProps.items, slotProps.activeIndex)}
-                                        onClick={(info: MenuInfo) => props.onCatalogClick?.(info.key, slotProps.pick)}
-                                    />
-                                )
+                        instructionListRender: (slotProps: {
+                            items: InstructionItem[]
+                            prefix: string
+                            activeIndex: number
+                            pick: (item: InstructionItem) => void
+                        }) => {
+                            if (slotProps.prefix !== PLUGIN_TRIGGER) {
+                                return slots.instructionListRender?.(slotProps)
                             }
-                            : slots.instructionListRender,
+                            return (
+                                <Menu
+                                    class={catalogClass}
+                                    items={toCatalogMenuItems(slotProps.items)}
+                                    selectable={false}
+                                    selectedKeys={sender.slashSelectedKeys(slotProps.items, slotProps.activeIndex)}
+                                    onClick={(info: MenuInfo) => {
+                                        const option = sender.findCatalogItem(info.key)
+                                        if (!option || sender.isCatalogItemDisabled(option)) {
+                                            return
+                                        }
+                                        slotProps.pick(option)
+                                    }}
+                                    v-slots={{
+                                        extraRender: (item:RenderItem) =>
+                                            h(item.icon || chatTypeIcon(item.type)),
+                                    }}
+                                />
+                            )
+                        },
                         defaultButton: ({
                                             components,
                                         }: {
@@ -178,24 +163,30 @@ const AgentSender = defineComponent({
                                 SendButton: new () => { $props: { disabled?: boolean; type?: string } }
                             }
                         }) => [
-                            props.isRunning
+                            sender.running.value
                                 ? h(components.ClearButton, {
                                     disabled: false,
                                     onClick: () => draftRef.value?.clear(),
                                 })
                                 : null,
-                            h(props.isRunning ? components.LoadingButton : components.SendButton, {
+                            h(sender.running.value ? components.LoadingButton : components.SendButton, {
                                 disabled: false,
                                 type: 'primary',
                             }),
                         ],
                         leftExtra: () => [
                             <Dropdown
-                                menu={{items: props.plusItems}}
+                                menu={{items: toCatalogMenuItems(sender.catalogItems.value)}}
                                 trigger={['click']}
                                 disabled={plusDisabled}
                                 placement="topLeft"
-                                onMenuClick={(info: MenuInfo) => props.onPlusClick?.(info.key)}
+                                onMenuClick={(info: MenuInfo) => {
+                                    const option = sender.findCatalogItem(info.key)
+                                    if (!option || sender.isCatalogItemDisabled(option)) {
+                                        return
+                                    }
+                                    sender.insertCatalogItem(option)
+                                }}
                             >
                                 <Button
                                     shape="circle"
@@ -204,54 +195,38 @@ const AgentSender = defineComponent({
                                     v-slots={{icon: () => <PlusOutlined/>}}
                                 />
                             </Dropdown>,
-                            props.model ? (
-                                <Dropdown
-                                    menu={{
-                                        selectable: true,
-                                        items: props.model.items,
-                                        selectedKeys: props.model.selectedKeys,
+                            renderChoice(sender.modelView.value, (key) => {
+                                sender.form.modelId = Number(key)
+                            }, (choice) => (
+                                <Button
+                                    color="primary"
+                                    variant="outlined"
+                                    size="small"
+                                    v-slots={{
+                                        icon: () => choice.icon ? iconFontRender(choice.icon) : <ApiOutlined/>,
                                     }}
-                                    onMenuClick={(info: MenuInfo) => props.onModelClick?.(info.key)}
                                 >
-                                    <Button
-                                        color="primary"
-                                        variant="outlined"
-                                        size="small"
-                                        v-slots={{
-                                            icon: () => props.model?.icon
-                                                ? iconFontRender(props.model.icon)
-                                                : <ApiOutlined/>,
-                                        }}
-                                    >
-                                        {props.model.label}
-                                    </Button>
-                                </Dropdown>
-                            ) : null,
-                            props.typeChoice ? (
-                                <Dropdown
-                                    menu={{
-                                        selectable: true,
-                                        items: props.typeChoice.items,
-                                        selectedKeys: props.typeChoice.selectedKeys,
+                                    {choice.label}
+                                </Button>
+                            )),
+                            renderChoice(sender.typeView.value, (key) => {
+                                sender.form.type = Number(key)
+                            }, (choice) => (
+                                <Button
+                                    color={choice.color as 'default'}
+                                    variant="dashed"
+                                    type="text"
+                                    size="small"
+                                    v-slots={{
+                                        icon: () => {
+                                            const TypeIcon = chatTypeIcon(choice.selectedKeys[0])
+                                            return <TypeIcon/>
+                                        },
                                     }}
-                                    onMenuClick={(info: MenuInfo) => props.onTypeClick?.(info.key)}
                                 >
-                                    <Button
-                                        color={props.typeChoice.color as 'default'}
-                                        variant="dashed"
-                                        type="text"
-                                        size="small"
-                                        v-slots={{
-                                            icon: () => {
-                                                const TypeIcon = chatTypeIcon(props.typeChoice?.selectedKeys[0])
-                                                return <TypeIcon/>
-                                            },
-                                        }}
-                                    >
-                                        {props.typeChoice.label}
-                                    </Button>
-                                </Dropdown>
-                            ) : null,
+                                    {choice.label}
+                                </Button>
+                            )),
                             slots.leftExtra?.(),
                         ],
                         rightExtra: slots.rightExtra ? () => slots.rightExtra?.() : undefined,

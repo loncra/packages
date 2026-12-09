@@ -1,11 +1,11 @@
 import {computed, ref, type Ref} from 'vue'
 import {emptyPageResult, filterTreeDeep, findFirstTreeNode, getEnumValue, unmergeTree} from '@loncra/client/commons'
 import {AGENT_WORKSPACE_TYPE_VALUE, type AgentConversationEntity} from '@loncra/client/ai'
+import {AGENT_CHAT_PANE, type AgentChatPane} from './constants.ts'
 import type {AgentConversationHost, AgentConversationRecord} from './conversation'
 import {useAgentConversations} from './conversation'
-import type {AgentSession} from './types'
+import type {AgentChatTarget, AgentSession} from './types'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
-import type {AgentSenderExpose} from './sender/types.ts'
 import type {useAgentHistory} from './history/useAgentHistory'
 import {useFallbackTimeText} from '../_util/useTimeText'
 
@@ -29,16 +29,16 @@ type AgentChatHistory = ReturnType<typeof useAgentHistory<AgentSession>>
 export function useAgentChatSessions(options: {
     current: Ref<AgentSession | undefined>
     history: AgentChatHistory
-    senderRef: Ref<AgentSenderExpose | undefined>
+    beforeActive?: () => Promise<void> | void
     onActive: (session: AgentSession | undefined) => void
     conversationHost?: Partial<AgentConversationHost>
     timeText?: (unix?: number) => string
 }) {
-    const {current, history, senderRef, onActive} = options
+    const {current, history, onActive} = options
     const conversations = ref<AgentConversationRecord[]>([])
     const selectedKeys = ref<string[]>([])
     const openKeys = ref<string[]>([])
-    const pane = ref<'chat' | 'hub'>('chat')
+    const pane = ref<AgentChatPane>(AGENT_CHAT_PANE.CHAT)
 
     function updateMenu(item: AgentConversationRecord): void {
         const treeNode = filterTreeDeep((entry) => entry.id === item.parentId, conversations.value)
@@ -64,8 +64,8 @@ export function useAgentChatSessions(options: {
     }
 
     async function openItem(item: AgentConversationRecord): Promise<void> {
-        await senderRef.value?.flush()
-        pane.value = 'chat'
+        await options.beforeActive?.()
+        pane.value = AGENT_CHAT_PANE.CHAT
         if (sameSession(item)) {
             return
         }
@@ -85,7 +85,7 @@ export function useAgentChatSessions(options: {
             void openItem(item)
         },
         onOpenPluginMarket: () => {
-            pane.value = 'hub'
+            pane.value = AGENT_CHAT_PANE.HUB
         },
         afterLoad: () => {
         },
@@ -101,16 +101,17 @@ export function useAgentChatSessions(options: {
         ),
     )
 
-    function currentWorkspaceId(): string | undefined {
+    const target = computed<AgentChatTarget | undefined>(() => {
         const session = current.value
         if (!session) {
             return undefined
         }
-        if (isWorkspaceConversation(getEnumValue(session.type))) {
-            return session.parentId
+        if (AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(session.type))) {
+            return {workspace: session, conversation: undefined}
         }
-        return session.id
-    }
+        const workspace = conversations.value.find((item) => item.id === session.parentId)
+        return {workspace: workspace ? ensureSession(workspace) : session, conversation: session}
+    })
 
     function placeConversation(body: AgentConversationEntity): AgentSession {
         const found = findFirstTreeNode(
@@ -142,7 +143,7 @@ export function useAgentChatSessions(options: {
         conversationApi,
         workspaces,
         host,
-        currentWorkspaceId,
+        target,
         placeConversation,
         updateMenu,
     }

@@ -21,7 +21,7 @@ export {default as ImSender} from './im/sender'
 export type {ImSenderExpose} from './im/sender'
 
 export {default as AgentSender} from './agent/sender'
-export type {AgentSenderChoice, AgentSenderExpose, AgentSenderWorkspace} from './agent/sender'
+export type {AgentChatSentPayload, AgentSenderChoice, AgentSenderExpose, AgentSenderSlots, AgentSenderWorkspace} from './agent/sender'
 
 export {updateSessionMessage} from './session'
 
@@ -68,7 +68,7 @@ export {default as AgentAssistantContent} from './agent/bubble/AgentAssistantCon
 export {default as AgentUserContent} from './agent/bubble/AgentUserContent.tsx'
 export {default as AgentBubbleList} from './agent/bubble/AgentBubbleList.tsx'
 export {default as AgentChat} from './agent/AgentChat'
-export type {AgentSession} from './agent/types'
+export type {AgentSession, AgentChatTarget} from './agent/types'
 export type {PluginComponent, PluginOverride} from './agent/hub/types'
 export {default as SkillReleaseChangeLog} from './agent/hub/market/skill/change-log/SkillReleaseChangeLog.tsx'
 

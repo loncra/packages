@@ -1,4 +1,4 @@
 import AgentSender from './AgentSender'
 
 export default AgentSender
-export type {AgentSenderChoice, AgentSenderExpose, AgentSenderWorkspace} from './types.ts'
+export type {AgentChatSentPayload, AgentSenderChoice, AgentSenderExpose, AgentSenderSlots, AgentSenderWorkspace} from './types.ts'

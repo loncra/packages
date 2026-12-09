@@ -1,9 +1,14 @@
-import {computed, defineComponent, type PropType, ref, unref} from 'vue'
+import {computed, defineComponent, type PropType, ref, type SlotsType, unref} from 'vue'
 
 import {Flex, Tag, Typography} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
-import type {InstructionMeasure, InstructionSenderHandle, InstructionSenderProps} from '@loncra/antdv-chat'
+import type {
+    InstructionItem,
+    InstructionMeasure,
+    InstructionSenderHandle,
+    InstructionSenderProps
+} from '@loncra/antdv-chat'
 import {EmojiButton} from '@loncra/antdv-chat'
 import {classNames} from '@loncra/antdv'
 import {convertUploadFiles, isUploadFile,} from '@loncra/antdv-pro'
@@ -15,6 +20,7 @@ import DraftSender, {type DraftSenderExpose} from '../../draft-sender'
 import {createImDraftBinding} from '../draft/createImDraftBinding'
 import type {ImDraftLive} from '../draft/imDraftCodec'
 import type {ImPageHost} from '../host'
+import type {ImSenderSlots} from './types.ts'
 import {AuthServerService} from '@loncra/client/auth'
 import {useLocale} from '../../_util/useLocale'
 import {useImContentPreview} from '../chat/contentPreview.ts'
@@ -52,6 +58,7 @@ const ImSender = defineComponent({
         'update:refMessages': (_next: UserChatMessageResponseBody[]) => true,
         appliedSlots: (_slots: SlotConfigType[]) => true,
     },
+    slots: Object as SlotsType<ImSenderSlots>,
     setup(props, {slots, emit, expose}) {
         const draftRef = ref<DraftSenderExpose>()
         const antdConfig = useConfig()
@@ -336,7 +343,7 @@ const ImSender = defineComponent({
                         ],
                         rightExtra: slots.rightExtra ? () => slots.rightExtra?.() : undefined,
                         instructionItemRender: slots.instructionItemRender
-                            ? (slotProps: { index: number; item: unknown; prefix: string }) =>
+                            ? (slotProps: { index: number; item: InstructionItem; prefix: string }) =>
                                 slots.instructionItemRender?.(slotProps)
                             : undefined,
                         instructionListRender: slots.instructionListRender,

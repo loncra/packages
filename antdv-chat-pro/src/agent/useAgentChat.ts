@@ -1,36 +1,54 @@
-import {computed, onMounted, provide, ref} from 'vue'
-import type {InstructionItem} from '@loncra/antdv-chat'
-import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
+import {nextTick, onMounted, provide, ref} from 'vue'
 import type {ChatRole} from '@loncra/chat-core'
+import {appendMessages} from '@loncra/chat-core'
 import {getEnumValue} from '@loncra/client/commons'
-import {AuthServerService} from '@loncra/client/auth'
 import {
-    AgentService,
+    type AgentChatResponseBody,
+    type AgentMessageEntity,
     type AgentStreamTransport,
+    AI_SERVER_AGENT_CHAT_STATUS,
     AI_SERVER_EXECUTION_CHANNEL,
     CHAT_BUBBLE_TYPE,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
 import {useLocale} from '../_util/useLocale'
-import {createAgentDraftBinding} from './draft/createAgentDraftBinding'
 import {useAgentHistory} from './history'
-import {toCatalogItems, useAgentInstructionSlots} from './sender/useAgentInstructionSlots'
-import {useAgentChatOptions} from './useAgentChatOptions'
 import {useAgentChatSessions} from './useAgentChatSessions'
-import {useAgentChatSend} from './useAgentChatSend'
 import {getConversationRuns, useAgentStream} from './stream/useAgentStream'
 import {AGENT_RESUME_CONTEXT_KEY} from './bubble/useAgentAssistantContent'
+import {AGENT_CHAT_PANE} from './constants.ts'
+import {isWorkspaceConversation} from './conversation/useAgentConversations'
+import type {AgentChatSentPayload} from './sender/types.ts'
 import type {AgentConversationHost} from './conversation'
 import type {AgentSession, Self} from './types'
 import type {AgentSenderExpose} from './sender'
 import type {BubbleListExpose} from '../bubble-list'
 
-function filterInstruction(keyword: string, dataSource: InstructionItem[]): InstructionItem[] {
-    const query = keyword.trim().toLowerCase()
-    if (!query) {
-        return dataSource
+function buildChatMessages(
+    data: AgentChatResponseBody,
+    blocks: unknown[],
+    conversationId: string,
+): { user: AgentMessageEntity; assistant: AgentMessageEntity } {
+    const userMessage: AgentMessageEntity = {
+        model: data.conversation.lastModel!,
+        type: data.conversation.lastChatType!,
+        id: data.userMessageId,
+        content: blocks,
+        status: AI_SERVER_AGENT_CHAT_STATUS.READY,
+        role: CHAT_BUBBLE_TYPE.USER,
+        agentConversationId: conversationId,
     }
-    return dataSource.filter((item) => item.value.toLowerCase().includes(query))
+    const assistantMessage: AgentMessageEntity = {
+        id: data.assistantMessageId,
+        content: [],
+        model: data.conversation.lastModel!,
+        type: data.conversation.lastChatType!,
+        status: AI_SERVER_AGENT_CHAT_STATUS.READY,
+        role: CHAT_BUBBLE_TYPE.AI,
+        agentConversationId: conversationId,
+        parentId: data.userMessageId,
+    }
+    return {user: userMessage, assistant: assistantMessage}
 }
 
 export function useAgentChat(
@@ -80,9 +98,18 @@ export function useAgentChat(
     })
 
     const stream = useAgentStream({
-        current: () => sessions.current.value,
+        current,
         transport: props.transport,
         buildHeaders: () => props.buildHeaders?.() ?? {},
+    })
+
+    const sessions = useAgentChatSessions({
+        current,
+        history,
+        beforeActive: () => senderRef.value?.flush(),
+        onActive: onSessionActive,
+        conversationHost: props.conversationHost,
+        timeText: props.timeText,
     })
 
     function onSessionActive(session: AgentSession | undefined) {
@@ -95,96 +122,41 @@ export function useAgentChat(
         }
     }
 
-    const sessions = useAgentChatSessions({
-        current,
-        history,
-        senderRef,
-        onActive: onSessionActive,
-        conversationHost: props.conversationHost,
-        timeText: props.timeText,
-    })
-
-    const catalogItems = computed<InstructionItem[]>(() => {
-        const sessionId = sessions.currentWorkspaceId()
-        if (!sessionId) {
-            return []
+    async function openReturned(payload: AgentChatSentPayload): Promise<void> {
+        const node = sessions.placeConversation(payload.data.conversation)
+        sessions.updateMenu(node)
+        sessions.pane.value = AGENT_CHAT_PANE.CHAT
+        current.value = node
+        if (isWorkspaceConversation(getEnumValue(node.type))) {
+            await history.switchConversation(current, undefined, true)
         }
-        const find = sessions.workspaces
-            .value
-            .find(workspace => workspace.id === sessionId)
-        if (!find) {
-            return []
-        }
-        return toCatalogItems(props.installs, find)
-    })
-
-    const instruction = useAgentInstructionSlots({
-        senderRef,
-        catalogItems,
-    })
-
-    const binding = createAgentDraftBinding({
-        principal: () => props.self.systemName || undefined,
-        targetId: () => (current.value?.id == null ? undefined : String(current.value.id)),
-        factories: {restoreInstructionSlot: instruction.instructionSlot},
-    })
-
-    const options = useAgentChatOptions({
-        current,
-        conversations: sessions.conversations,
-        workspaceLabel: () => chatLocale.value.workspace,
-    })
-
-    const send = useAgentChatSend({
-        current,
-        pane: sessions.pane,
-        history,
-        senderRef,
-        bubbleListRef,
-        form: options.form,
-        placeConversation: sessions.placeConversation,
-        updateMenu: sessions.updateMenu,
-        onActive: onSessionActive,
-    })
-
-    async function onCancelSession(session: AgentSession) {
-        const channel = session.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined
-        for (const run of getConversationRuns(session)) {
-            await AgentService.interrupt(String(run.key), channel)
-        }
-        stream.disconnectIfRunning()
+        onSessionActive(current.value)
     }
 
-    function readLive(): SlotConfigType[] {
-        return senderRef.value?.getSlotConfigValue() ?? []
+    async function applyChatResult(payload: AgentChatSentPayload): Promise<void> {
+        const {data, session, blocks} = payload
+        if (String(data.conversation.id) !== String(session.id)) {
+            await openReturned(payload)
+            return
+        }
+        const conversationId = String(session.id)
+        const {user: userMessage, assistant: assistantMessage} = buildChatMessages(data, blocks, conversationId)
+        appendMessages(userMessage, CHAT_BUBBLE_TYPE.USER, session.dataSource.elements, true)
+        appendMessages(assistantMessage, CHAT_BUBBLE_TYPE.AI, session.dataSource.elements, true)
+        await nextTick()
+        bubbleListRef.value?.scrollTo({top: 'bottom', behavior: 'smooth'})
+        onSessionActive(session)
     }
 
     onMounted(() => {
         void sessions.conversationApi.load()
-        void options.loadOptions()
     })
 
     return {
-        selfName: computed(() => AuthServerService.getPrincipalNameByUserDetails(props.self) || '-'),
-        filterInstruction,
         senderRef,
         bubbleListRef,
-        conversations: sessions.conversations,
-        selectedKeys: sessions.selectedKeys,
-        openKeys: sessions.openKeys,
-        pane: sessions.pane,
-        current: sessions.current,
-        conversationApi: sessions.conversationApi,
-        workspaces: sessions.workspaces,
-        host: sessions.host,
-        catalogItems,
-        instruction,
-        binding,
-        readLive,
-        options,
-        isRunning: send.isRunning,
-        onSubmit: send.onSubmit,
-        onCancelSession,
+        ...sessions,
+        applyChatResult,
         stream,
     }
 }

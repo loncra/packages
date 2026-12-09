@@ -65,13 +65,17 @@ const self = {
     - `workspaceActions`：向树头「工作空间」旁的动作按钮追加动作项。按钮统一用 `@loncra/antdv-pro` 的 `ActionButton`
       ：单动作渲染为普通按钮（浏览器端只有默认的「新建工作空间」），多动作自动折叠为下拉（桌面端多出「添加本地文件夹」等宿主动作）；
       `api.refresh` 供宿主动作完成后刷新会话树。
-- **发送**：`submit` 后指令 slot 被抽成块（`prefix` / `slotKind: 'instruction'`）连同文本一起交给 `AgentService.chat`
-  ；新会话首条消息会先落树再切换。运行中状态由 `isRunning`（会话加载中，或存在 READY / RUNNING——流式未完成——态的 AI
-  气泡）驱动发送区的停止按钮。
+- **发送与停止（sender 内聚）**：`AgentSender` 内部完成转块（指令 slot 抽成 `prefix` / `slotKind: 'instruction'` 块）与
+  `AgentService.chat` 请求，成功后自行清空草稿，再以 `sent` 事件把响应交给 `AgentChat` 编排展示（会话树落位 / 气泡写入 /
+  滚动 / SSE 重连）；`canceled` 事件对应停止（interrupt 全部运行中 run）。当前发送目标由 `target`（`AgentChatTarget`：
+  `workspace` 恒有 + `conversation` 可空）描述——工作空间直聊时 `conversation` 为空，`agentConversationId` 用工作空间 id
+  ，后端在该空间下新建会话并随响应落树；停止与运行态（`conversation.loading` 或存在 READY / RUNNING 态 AI 气泡）都从
+  target 上的共享会话对象推导。
 - **指令芯片**：候选来自 `installs` 的过滤结果（targetType 为 MCP 或 SKILL、已激活、有 package、USER 装配或匹配当前工作区的
-  ORG 装）。触发前缀固定 `TRIGGER = '/'`，菜单项 key 为 `group:id`。
-- **目录菜单接管**：`AgentSender` 的 `catalogPrefix` 契约——传入 `catalogPrefix` 后，匹配该前缀的候选面板改由
-  `toCatalogMenuItems` 渲染、`onCatalogClick(key, pick)` 决定选中，`pick` 的执行权仍在调用方；前缀不匹配时回落到调用方自定义的指令面板（未传插槽则用默认渲染）。
+  ORG 装）。触发前缀固定 `PLUGIN_TRIGGER = '/'`（`agent/constants.ts`），菜单项 key 为 `group:id`。
+- **目录菜单**：`AgentSender` 内建——`/` 候选面板与「+」菜单都由 `toCatalogMenuItems`（`sender/agentMenus.tsx`）分组渲染，
+  选中与插入的执行逻辑在 `useAgentSender`（key 拼接统一走 `catalogItemKey`）；**未激活（status ≠ SUCCESS）的目录项菜单置灰且点击无动作**
+  ——激活入口依赖服务端 `updateInstallStatus`，该能力恢复前禁用项不可从发送区激活。`instructionListRender` 插槽仅在非 `/` 前缀时生效。
 - **草稿**：`createAgentDraftBinding` 按 `{principal}:agent:{targetId}` 读写，`targetId` 是当前会话 id。Agent 草稿**只有
   slots、没有 `refMessages`**（`AgentDraftRecord` 类型上就没有引用消息字段），存储走 `@loncra/chat-core/dexie`。
 - **历史分页**：`useAgentHistory` 经 `AGENT_HISTORY_KEY` 向气泡列表 provide `loadMore`
@@ -122,6 +126,15 @@ const self = {
 | loading    | 会话加载中                         | `boolean`                   | -      | -    |
 | dataSource | 历史消息分页数据，流式增量由此写回 | `PageResult<HistoryBubble>` | -      | -    |
 
+### AgentChatTarget {#agentchattarget}
+
+发送目标二元组：会话必属工作空间，发送区按它推导草稿 key、模型/类型默认值、运行态与请求载荷。
+
+| 参数        | 说明                                                                                     | 类型                      | 默认值 | 版本 |
+|-------------|------------------------------------------------------------------------------------------|---------------------------|--------|------|
+| workspace   | 所属工作空间（点击工作空间直聊时即自身）                                                 | `AgentSession`            | -      | -    |
+| conversation| 当前会话；**空值 = 工作空间直聊、尚未产生会话**（首条消息发送后由后端响应落树并切换）     | `AgentSession \| undefined` | -      | -    |
+
 ### Self {#self}
 
 `PlatformUser | (UserMetadata & {systemName: string})`
@@ -149,11 +162,10 @@ const self = {
 | `AgentAssistantContent`                   | AI 回复内容块：思考块 / 回答块 / 工具调用卡 / 错误提示的分组渲染                                                                                                                              |
 | `AgentUserContent`                        | 用户消息内容：指令 slot 渲染为带 `/skill` / `/mcp` 图标的 Tag                                                                                                                                 |
 | `AgentBubbleFooter`                       | 气泡 footer：AI 气泡展示复制回答与 token 用量 Popover；用户气泡展示 chat type 与模型 Tag                                                                                                      |
-| `AgentSender`                             | 发送区：草稿绑定 + `/` 指令芯片 + 目录菜单接管（`catalogPrefix`）+ 模型/类型切换                                                                                                              |
 | `AgentConversationList`                   | 会话树列表：按会话类型渲染图标与右键菜单                                                                                                                                                      |
 | `useAgentConversations` / `agentMenuKeys` | 会话树状态机与右键菜单装配                                                                                                                                                                    |
 | `useAgentHistory`                         | 历史分页与锚点定位，内部 provide `AGENT_HISTORY_KEY`——单独使用 `AgentBubbleList` 时须搭配它提供翻页                                                                                           |
-| `createAgentDraftBinding`                 | 草稿绑定（scope `agent`，只含 slots）                                                                                                                                                         |
+| `AgentSender`                             | 发送区：草稿绑定 + `/` 指令芯片 + 目录菜单 + 模型/类型切换 + 发送与停止（请求、草稿清理、运行态推导全内聚在 `useAgentSender`；props 只收 `self` / `target` / `installs`，事件 `sent` / `canceled` 上抛响应与停止） |
 | `SkillReleaseChangeLog`                   | Skill 版本变更记录（受控组件：`dataSource` 透传版本列表、`change` 事件手动切 tab 上抛，可脱离套件单独使用）；`timeText` 可选（发布时间文案，未传按 `CrudConfigProvider.dateTimeFormat` 兜底） |
 
 未进包根出口的内部实现：`AgentHub` 及其市场子件（`hub/market/`：`MarketTabs` / `McpMarket` / `SkillMarket` /
@@ -162,7 +174,8 @@ const self = {
 `plugin-install-modal/`（`InstallOwnershipTabs` / `InstallScopeRows` / `InstallActionRows` / `InstallWorkspaceList` /
 `InstallModalFooter`）；`hub/installGroupKinds.ts` / `hub/hubKinds.ts` / `hub/constants.ts`）、`AgentThinkBlock` /
 `AgentToolCallCard` / `AgentAnswerBlock`、`useAgentChat*` 系列 composable、`stream/`（`useAgentStream` 流编排与运行中 run
-判定 + `xAgentStreamTransport` x-sdk 适配）、`useAgentInstructionSlots` / `agentMenus`、草稿 codec。
+判定 + `xAgentStreamTransport` x-sdk 适配）、`sender/`（`useAgentSender` 发送域内聚 + `useAgentSenderOptions` 模型/类型/工作
+空间 chip + `senderKinds` / `catalogKinds` / `agentMenus`）、草稿 codec。
 
 样式：各子域独立 `genStyleHooks`，前缀 `loncra-agent-chat`（含卡片壳 `-card-root` / `-card-header` / `-card-body`）/
 `loncra-agent-bubble` / `loncra-agent-conversation` / `loncra-agent-sender`；hub 子域独立前缀 `loncra-agent-hub`（主壳）/

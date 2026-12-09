@@ -1,4 +1,4 @@
-import type {CSSProperties, Ref} from 'vue'
+import type {CSSProperties, Ref, VNodeChild} from 'vue'
 import type {PopoverProps} from 'antdv-next'
 import type {ActionsComponents, SenderProps, SlotConfigType} from '@antdv-next/x/dist/sender/interface'
 
@@ -89,9 +89,9 @@ export interface InstructionSenderEmits {
 }
 
 export interface InstructionSenderSlots {
-    header?: () => unknown
-    leftExtra?: () => unknown
-    rightExtra?: () => unknown
+    header?: () => VNodeChild
+    leftExtra?: () => VNodeChild
+    rightExtra?: () => VNodeChild
     defaultButton?: (props: { components: ActionsComponents }) => unknown
     instructionItemRender?: (props: {
         index: number
@@ -103,6 +103,20 @@ export interface InstructionSenderSlots {
         prefix: string
         activeIndex: number
         pick: (item: InstructionItem) => void
+    }) => unknown
+}
+
+export interface InstructionSenderPanelSlots {
+    list?: (props: {
+        items: InstructionItem[]
+        prefix: string
+        activeIndex: number
+        pick: (item: InstructionItem) => void
+    }) => unknown
+    item?: (props: {
+        index: number
+        item: InstructionItem
+        prefix: string
     }) => unknown
 }
 

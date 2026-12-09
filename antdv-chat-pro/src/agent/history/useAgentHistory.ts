@@ -51,12 +51,8 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
 ) {
     let pageLock = false
 
-    function active(): AgentHistoryConversation | undefined {
-        return session.value
-    }
-
     async function loadPage(number: number, clear: boolean = false): Promise<void> {
-        const current = active()
+        const current = session.value
         if (!current || pageLock) {
             return
         }
@@ -81,7 +77,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
 
     async function loadMore(tag: 'next' | 'previous'): Promise<void> {
         await nextTick()
-        const current = active()
+        const current = session.value
         if (!current || current.loading || pageLock) {
             return
         }
@@ -95,7 +91,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
     }
 
     async function positioningMessage(messageId: string): Promise<void> {
-        const current = active()
+        const current = session.value
         if (!current) {
             return
         }
@@ -120,7 +116,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
         pageNumber: number,
         systemMessage?: string,
     ): Promise<void> {
-        const current = active()
+        const current = session.value
         if (!current) {
             return
         }

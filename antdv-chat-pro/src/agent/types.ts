@@ -9,6 +9,11 @@ export interface AgentSession extends AgentConversationRecord {
     dataSource: PageResult<HistoryBubble>
 }
 
+export interface AgentChatTarget {
+    workspace: AgentSession
+    conversation: AgentSession | undefined
+}
+
 export type Self = (PlatformUser | UserMetadata) & AuthenticationSubject & {
     systemName: string
 }

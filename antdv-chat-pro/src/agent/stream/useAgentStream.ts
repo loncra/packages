@@ -1,4 +1,4 @@
-﻿import {onUnmounted} from 'vue'
+﻿import {onUnmounted, type Ref} from 'vue'
 import type {AgentChatBubble, AgentToolCallBlock} from '@loncra/chat-core'
 import type {
     AgentSession,
@@ -58,7 +58,7 @@ function consumeSseEvent(assistantMessageId: string, sseEventId: string | undefi
 }
 
 export function useAgentStream(options: {
-    current: () => AgentSession | undefined
+    current: Ref<AgentSession | undefined>
     transport?: AgentStreamTransport
     buildHeaders: () => Record<string, string>
 }) {
@@ -66,7 +66,7 @@ export function useAgentStream(options: {
     const connections = new Map<string, AgentStreamConnection>()
 
     function getStreamBubble(assistantId: string) {
-        const active = current()
+        const active = current.value
         if (!active) {
             return
         }
@@ -85,7 +85,7 @@ export function useAgentStream(options: {
     }
 
     function onEvent(chunk: { data?: string }) {
-        const active = current()
+        const active = current.value
         if (!active || chunk.data == null) {
             return
         }
@@ -120,7 +120,7 @@ export function useAgentStream(options: {
     }
 
     function updateTokenUsage(sse: AgentTokenUsageContent) {
-        const elements = current()?.dataSource.elements
+        const elements = current.value?.dataSource.elements
         if (!elements) {
             return
         }
@@ -145,7 +145,7 @@ export function useAgentStream(options: {
     }
 
     function updateConversation(sse: AgentSseMessageContent) {
-        const active = current()
+        const active = current.value
         if (!active || String(active.id) !== sse.id) {
             return
         }
@@ -203,7 +203,7 @@ export function useAgentStream(options: {
         if (connections.has(assistantId) || !getStreamBubble(assistantId)) {
             return
         }
-        const channel = current()?.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined
+        const channel = current.value?.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined
         const connection = (options.transport ?? createXAgentStreamTransport()).open(
             AgentService.buildStreamUrl(assistantId, loadHistory, channel),
             {
@@ -223,7 +223,7 @@ export function useAgentStream(options: {
     }
 
     function disconnectIfRunning(): void {
-        const active = current()
+        const active = current.value
         if (!active) {
             return
         }

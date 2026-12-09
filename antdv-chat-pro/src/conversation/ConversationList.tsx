@@ -63,7 +63,11 @@ const ConversationList = defineComponent({
         styles: Object as PropType<ConversationListStyles>,
     },
     slots: Object as SlotsType<ConversationListSlots>,
-    emits: ['update:selectedKeys', 'update:openKeys', 'active'],
+    emits: {
+        'update:selectedKeys': (_keys: string[]) => true,
+        'update:openKeys': (_keys: string[]) => true,
+        active: (_key: string) => true,
+    },
     setup(props, {emit, slots, attrs, expose}) {
         const config = useConfig()
         const {token} = theme.useToken()
