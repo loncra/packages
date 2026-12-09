@@ -1,92 +1,74 @@
-import {computed, defineComponent, type PropType} from 'vue'
-import {Badge, Button, Space, Tooltip, Typography} from 'antdv-next'
-import {CloudServerOutlined, DownloadOutlined, SettingOutlined, ShopOutlined} from '@antdv-next/icons'
-import {
-    AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
-    type PluginInstallGroup,
-    type UserPluginInstallResult,
-} from '@loncra/client/ai'
+import {defineComponent, h, type PropType} from 'vue'
+import {Badge, Button, Space, Tooltip} from 'antdv-next'
+import {DownloadOutlined, SettingOutlined} from '@antdv-next/icons'
+import {type PluginPackageMetadata, type UserPluginInstallResponseBody,} from '@loncra/client/ai'
 import {useLocale} from '../../../_util/useLocale'
-import {AuthServerService} from '@loncra/client/auth'
-import {pluginInstallStatusBadge} from '../hubKinds'
-import {
-    findPendingInstall,
-    groupInstallsByPackageId,
-    hasInstallForScope,
-    isUpgradePending,
-} from '../installGroupKinds'
-import type {AgentConversationRecord} from '../../conversation'
+import {AUTH_SERVER_OWNERSHIP, AuthServerService} from '@loncra/client/auth'
+import {findUserInstall, isUpgradePending,} from '../installGroupKinds'
 import type {Self} from '../../types'
-import type {PluginCardRecord} from '../types'
+import {isEnumValue} from "@loncra/client";
+import {ownershipIconOf} from "../useOwnershipOptions.ts";
 
 const PluginCardAction = defineComponent({
     name: 'LAgentHubPluginCardAction',
     props: {
-        record: {type: Object as PropType<PluginCardRecord>, required: true},
-        installs: {type: Array as PropType<UserPluginInstallResult[]>, default: () => []},
-        workspaces: {type: Array as PropType<AgentConversationRecord[]>, default: () => []},
+        record: {type: Object as PropType<PluginPackageMetadata>, required: true},
+        installs: {type: Array as PropType<UserPluginInstallResponseBody[]>, default: () => []},
         self: {type: Object as PropType<Self>, default: undefined},
-        targetType: {type: String, required: true},
     },
     emits: {
-        install: () => true,
-        installOwnership: (_ownership: number) => true,
-        manage: (_group?: PluginInstallGroup) => true,
+        install: (_record: PluginPackageMetadata, _ownership?: number) => true,
+        manage: (_record: PluginPackageMetadata) => true,
     },
     setup(props, {emit}) {
         const locale = useLocale('AgentHub')
-
-        const group = computed(() =>
-            props.record.id == null
-                ? undefined
-                : groupInstallsByPackageId(props.installs, props.targetType).get(props.record.id),
-        )
-
-        const pendingRow = computed(() => findPendingInstall(group.value))
-
+        let ownership:number
+        if (!AuthServerService.isEnterpriseOwner(props.self)) {
+            ownership = AUTH_SERVER_OWNERSHIP.USER
+        }
         function renderInstallButton() {
             return (
                 <Tooltip title={locale.value.install}>
                     <Button
                         size="small"
                         type="primary"
-                        onClick={() => emit('install')}
+                        onClick={() => emit('install', props.record, ownership)}
                         v-slots={{icon: () => <DownloadOutlined/>}}
                     >
+                        {locale.value.install}
                     </Button>
-                </Tooltip>
-            )
-        }
-
-        function renderPendingBadge() {
-            const row = pendingRow.value
-            if (row == null || row.status == null || typeof row.status === 'number') {
-                return null
-            }
-            return (
-                <Tooltip title={row.exception}>
-                    <Badge status={pluginInstallStatusBadge(row.status)} text={row.status.name}/>
                 </Tooltip>
             )
         }
 
         function renderManageButton() {
             return (
-                <Badge dot={isUpgradePending(group.value, props.record)}>
-                    <Button size="small" onClick={() => emit('manage', group.value)} v-slots={{icon: () => <SettingOutlined/>}}/>
+                <Badge dot={isUpgradePending(props.installs, props.record)}>
+                    <Button
+                        size="small"
+                        onClick={() => emit('manage', props.record)}
+                        v-slots={{icon: () => <SettingOutlined/>}}>
+                        {locale.value.manage}
+                    </Button>
                 </Badge>
             )
         }
 
         function renderOwnershipButton(ownership: number) {
-            const personal = ownership === AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER
+            const userInstalls = findUserInstall(props.installs, props.record)
+            if (userInstalls.some(s => isEnumValue(s.install.ownership, ownership))) {
+                return null
+            }
+            const personal = ownership === AUTH_SERVER_OWNERSHIP.USER
 
-            const Icon = personal ? CloudServerOutlined : ShopOutlined
+            if (!personal && !AuthServerService.isEnterpriseOwner(props.self)) {
+                return null
+            }
             return (
                 <Button
                     size="small"
-                    onClick={() => emit('installOwnership', ownership)}
-                    v-slots={{icon: () => <Icon/>}}
+                    onClick={() => emit('install', props.record, ownership)}
+                    v-slots={{icon: () => h(ownershipIconOf(ownership))}}
                 >
                     {personal ? locale.value.installForPersonal : locale.value.installForEnterprise}
                 </Button>
@@ -94,25 +76,15 @@ const PluginCardAction = defineComponent({
         }
 
         return () => {
-            if (group.value == null) {
+            const userInstalls = findUserInstall(props.installs, props.record)
+            if (userInstalls.length <= 0) {
                 return renderInstallButton()
             }
-            const missingPersonal = !hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
-            if (hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE) && !AuthServerService.isEnterpriseOwner(props.self)) {
-                return (
-                    <Space align="center">
-                        <Typography.Text type="success">{locale.value.installed}</Typography.Text>
-                        {missingPersonal ? renderOwnershipButton(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) : null}
-                    </Space>
-                )
-            }
+
             return (
                 <Space align="center">
-                    {renderPendingBadge()}
-                    {missingPersonal ? renderOwnershipButton(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) : null}
-                    {AuthServerService.isEnterpriseOwner(props.self) && !hasInstallForScope(group.value, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE)
-                        ? renderOwnershipButton(AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE)
-                        : null}
+                    {renderOwnershipButton(AUTH_SERVER_OWNERSHIP.USER)}
+                    {renderOwnershipButton(AUTH_SERVER_OWNERSHIP.ENTERPRISE)}
                     {renderManageButton()}
                 </Space>
             )

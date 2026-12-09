@@ -1,21 +1,22 @@
 ﻿export interface TianaiCaptchaOptions {
-  baseUrl: string
-  token: string
-  success: (result: {data: string}) => void
-  cancel: () => void
+    baseUrl: string
+    token: string
+    success: (result: { data: string }) => void
+    cancel: () => void
 }
 
 export interface TianaiCaptchaInstance {
-  show(): void
-  hide(): void
+    show(): void
+
+    hide(): void
 }
 
 export interface TianaiCaptchaConstructor {
-  new(options: TianaiCaptchaOptions): TianaiCaptchaInstance
+    new(options: TianaiCaptchaOptions): TianaiCaptchaInstance
 }
 
 declare global {
-  const TianaiCaptcha: TianaiCaptchaConstructor | undefined
+    const TianaiCaptcha: TianaiCaptchaConstructor | undefined
 }
 
 export {}

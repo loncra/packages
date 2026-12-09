@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript"],
+  "plugins": [
+    "eslint",
+    "typescript"
+  ],
   "env": {
     "browser": true
   },
@@ -8,17 +11,44 @@
     "correctness": "error"
   },
   "rules": {
-    "max-lines": ["warn", { "max": 400, "skipBlankLines": true, "skipComments": true }],
-    "max-lines-per-function": ["warn", { "max": 200, "skipBlankLines": true, "skipComments": true }],
-    "complexity": ["warn", 10],
-    "max-depth": ["warn", 4],
+    "max-lines": [
+      "warn",
+      {
+        "max": 400,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-lines-per-function": [
+      "warn",
+      {
+        "max": 200,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "complexity": [
+      "warn",
+      10
+    ],
+    "max-depth": [
+      "warn",
+      4
+    ],
     "no-control-regex": "off"
   },
   "overrides": [
     {
-      "files": ["antdv/src/index.ts"],
+      "files": [
+        "antdv/src/index.ts"
+      ],
       "rules": {
-        "typescript/triple-slash-reference": ["error", { "path": "always" }]
+        "typescript/triple-slash-reference": [
+          "error",
+          {
+            "path": "always"
+          }
+        ]
       }
     }
   ]

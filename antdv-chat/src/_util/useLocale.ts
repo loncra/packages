@@ -11,5 +11,5 @@ export type LocaleComponentName = Exclude<keyof Locale, 'locale'>
  * 只有默认语言包与本包的 `Locale` 类型是自己的。签名保持原样，消费方零改动。
  */
 export const useLocale: <C extends LocaleComponentName>(
-  componentName: C,
+    componentName: C,
 ) => ComputedRef<NonNullable<Locale[C]>> = createUseLocale(defaultLocale)

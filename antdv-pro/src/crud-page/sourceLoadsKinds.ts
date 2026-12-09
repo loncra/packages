@@ -6,28 +6,28 @@ import {toTableColumn} from './home/tableColumnsKinds'
 
 /** 一个页面要预载的来源（去掉重复、按 module 分组） */
 export interface PageSourceLoads {
-  enums: EnumBucketRequest[]
-  dictionaryCodes: string[]
+    enums: EnumBucketRequest[]
+    dictionaryCodes: string[]
 }
 
 /** 一组字段条目生效的来源 → 加载清单（模块分组 + 去重） */
-function groupSources(specs: {enumRef?: EnumRef; dictId?: string}[]): PageSourceLoads {
-  const grouped = new Map<string, Set<string>>()
-  const dictionaryCodes = new Set<string>()
-  for (const spec of specs) {
-    if (spec.enumRef) {
-      const ids = grouped.get(spec.enumRef.module) ?? new Set<string>()
-      ids.add(spec.enumRef.id)
-      grouped.set(spec.enumRef.module, ids)
+function groupSources(specs: { enumRef?: EnumRef; dictId?: string }[]): PageSourceLoads {
+    const grouped = new Map<string, Set<string>>()
+    const dictionaryCodes = new Set<string>()
+    for (const spec of specs) {
+        if (spec.enumRef) {
+            const ids = grouped.get(spec.enumRef.module) ?? new Set<string>()
+            ids.add(spec.enumRef.id)
+            grouped.set(spec.enumRef.module, ids)
+        }
+        if (spec.dictId) {
+            dictionaryCodes.add(spec.dictId)
+        }
     }
-    if (spec.dictId) {
-      dictionaryCodes.add(spec.dictId)
+    return {
+        enums: [...grouped].map(([module, ids]) => ({module, ids: [...ids]})),
+        dictionaryCodes: [...dictionaryCodes],
     }
-  }
-  return {
-    enums: [...grouped].map(([module, ids]) => ({module, ids: [...ids]})),
-    dictionaryCodes: [...dictionaryCodes],
-  }
 }
 
 /**
@@ -40,19 +40,19 @@ function groupSources(specs: {enumRef?: EnumRef; dictId?: string}[]): PageSource
  *    如 `resource.fields.enabled`），所以不算进列表的加载清单。
  */
 export function collectTableSources<TEntity extends object>(
-  columns: PageTableEntry<TEntity>[],
-  fields: PageFieldsDictionary<TEntity>,
+    columns: PageTableEntry<TEntity>[],
+    fields: PageFieldsDictionary<TEntity>,
 ): PageSourceLoads {
-  const specs: PageLookupFieldSpec[] = []
-  for (const entry of columns) {
-    const item = toTableColumn(entry)
-    if (!item.search) {
-      continue
+    const specs: PageLookupFieldSpec[] = []
+    for (const entry of columns) {
+        const item = toTableColumn(entry)
+        if (!item.search) {
+            continue
+        }
+        // 与 `buildTableColumns` 同一套合并：条目里写了就以条目为准
+        specs.push({...fields[item.key as keyof TEntity & string], ...item})
     }
-    // 与 `buildTableColumns` 同一套合并：条目里写了就以条目为准
-    specs.push({...fields[item.key as keyof TEntity & string], ...item})
-  }
-  return groupSources(specs)
+    return groupSources(specs)
 }
 
 /**
@@ -63,17 +63,17 @@ export function collectTableSources<TEntity extends object>(
  * ⇒ "只为表单写的来源"不会被列表白拉，"列表要用但表单不用"的也不会进表单。
  */
 export function collectFormSources<TEntity extends object>(
-  fields: PageFormField<TEntity>[],
-  dictionary: PageFieldsDictionary<TEntity>,
+    fields: PageFormField<TEntity>[],
+    dictionary: PageFieldsDictionary<TEntity>,
 ): PageSourceLoads {
-  return groupSources(
-    // 与 `buildFormFields` 同一套合并：条目里写了就以条目为准。
-    // 路径 key（`a.b.c`）**不从字典继承**（字典按顶层字段名索引），与 `buildFormFields` 同一口径。
-    fields.map((field) => ({
-      ...(field.key.includes('.') ? {} : dictionary[field.key as keyof TEntity & string]),
-      ...field,
-    })),
-  )
+    return groupSources(
+        // 与 `buildFormFields` 同一套合并：条目里写了就以条目为准。
+        // 路径 key（`a.b.c`）**不从字典继承**（字典按顶层字段名索引），与 `buildFormFields` 同一口径。
+        fields.map((field) => ({
+            ...(field.key.includes('.') ? {} : dictionary[field.key as keyof TEntity & string]),
+            ...field,
+        })),
+    )
 }
 
 /**
@@ -81,19 +81,19 @@ export function collectFormSources<TEntity extends object>(
  * 或来源不给列表用时才写）。
  */
 export function mergeSources(
-  derived: PageSourceLoads,
-  declared?: {enums?: EnumBucketRequest[]; dictionaryCodes?: string[]},
+    derived: PageSourceLoads,
+    declared?: { enums?: EnumBucketRequest[]; dictionaryCodes?: string[] },
 ): PageSourceLoads {
-  return {
-    enums: groupSources([...derived.enums.flatMap(toRefs), ...(declared?.enums ?? []).flatMap(toRefs)])
-      .enums,
-    dictionaryCodes: [
-      ...new Set([...derived.dictionaryCodes, ...(declared?.dictionaryCodes ?? [])]),
-    ],
-  }
+    return {
+        enums: groupSources([...derived.enums.flatMap(toRefs), ...(declared?.enums ?? []).flatMap(toRefs)])
+            .enums,
+        dictionaryCodes: [
+            ...new Set([...derived.dictionaryCodes, ...(declared?.dictionaryCodes ?? [])]),
+        ],
+    }
 }
 
 /** `EnumBucketRequest`（模块 + 一批 id）→ 便于与字段来源一起分组的形状 */
-function toRefs(request: EnumBucketRequest): {enumRef: EnumRef}[] {
-  return request.ids.map((id) => ({enumRef: {module: request.module, id}}))
+function toRefs(request: EnumBucketRequest): { enumRef: EnumRef }[] {
+    return request.ids.map((id) => ({enumRef: {module: request.module, id}}))
 }

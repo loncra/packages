@@ -6,6 +6,6 @@ import {useDateFormat} from '@loncra/antdv-pro'
  * timeText 契约单位是秒，dateTimeFormat 的数字按毫秒解释，此处负责换算。
  */
 export function useFallbackTimeText(): (unix?: number) => string {
-  const {dateTimeFormat} = useDateFormat()
-  return (unix) => (unix == null ? '' : dateTimeFormat(unix * 1000))
+    const {dateTimeFormat} = useDateFormat()
+    return (unix) => (unix == null ? '' : dateTimeFormat(unix * 1000))
 }

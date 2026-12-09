@@ -1,13 +1,13 @@
 export interface OperationTraceEntity {
-  id?: unknown
-  creationTime?: number
+    id?: unknown
+    creationTime?: number
 }
 
 export interface OperationTraceTableProps {
-  target?: string
-  entity?: OperationTraceEntity
+    target?: string
+    entity?: OperationTraceEntity
 }
 
 export interface OperationTraceTableSlots {
-  default?: (arg: {entity: unknown}) => unknown
+    default?: (arg: { entity: unknown }) => unknown
 }

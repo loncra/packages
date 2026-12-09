@@ -11,8 +11,8 @@ import type {IdValueMetadata, ObjectWriteResult} from '@loncra/client/commons'
 
 /** 来源：chat.ts TextBlock。纯文本是默认参数 TextBlock<'text', string>。 */
 export interface TextBlock<TType extends string = 'text', TValue = string> {
-  type: TType
-  value: TValue
+    type: TType
+    value: TValue
 }
 
 /**
@@ -20,24 +20,25 @@ export interface TextBlock<TType extends string = 'text', TValue = string> {
  * 来源：chat.ts AttachmentBlock 与 InstructionBlock 的公共字段。
  */
 export interface CustomBlock<TSlotKind extends string, TValue = string>
-  extends TextBlock<'custom', TValue> {
-  id: string
-  slotKind: TSlotKind
+    extends TextBlock<'custom', TValue> {
+    id: string
+    slotKind: TSlotKind
 }
 
 /**
  * 来源：chat.ts AttachmentBlock。
  * 已上传结果放在 value，不再另写 files。
  */
-export interface AttachmentBlock extends CustomBlock<'files', ObjectWriteResult[]> {}
+export interface AttachmentBlock extends CustomBlock<'files', ObjectWriteResult[]> {
+}
 
 /**
  * 来源：chat.ts InstructionBlock。
  * value 收窄为点名 id/value。prefix 是这一支多出来的字段。
  */
 export interface InstructionBlock
-  extends CustomBlock<'instruction', IdValueMetadata<string, string>> {
-  prefix: string
+    extends CustomBlock<'instruction', IdValueMetadata<string, string>> {
+    prefix: string
 }
 
 /** IM 与 Agent 都能出现的词槽。 */

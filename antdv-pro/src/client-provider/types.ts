@@ -6,5 +6,5 @@ export const CLIENT_CONFIG_KEY: InjectionKey<ComputedRef<ClientConfig>> = Symbol
 export type ClientProviderProps = ClientConfig
 
 export interface ClientProviderSlots {
-  default?: () => unknown
+    default?: () => unknown
 }

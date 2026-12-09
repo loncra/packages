@@ -11,5 +11,5 @@ export type LocaleComponentName = Exclude<keyof Locale, 'locale'>
  * 默认中文，宿主把本包语言包并进 ConfigProvider 的 `locale` 后按当前语言覆盖。
  */
 export const useLocale: <C extends LocaleComponentName>(
-  componentName: C,
+    componentName: C,
 ) => ComputedRef<NonNullable<Locale[C]>> = createUseLocale(defaultLocale)

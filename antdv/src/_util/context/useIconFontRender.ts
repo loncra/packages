@@ -7,10 +7,10 @@ const NULL_ICON_FONT_RENDER: IconFontRenderFn = () => null
 const ICON_FONT_RENDER_KEY: InjectionKey<ComputedRef<IconFontRenderFn>> = Symbol('LONCRA_ICON_FONT_RENDER')
 
 export function provideIconFontRender(render: ComputedRef<IconFontRenderFn | undefined>): void {
-  provide(ICON_FONT_RENDER_KEY, computed(() => render.value ?? NULL_ICON_FONT_RENDER))
+    provide(ICON_FONT_RENDER_KEY, computed(() => render.value ?? NULL_ICON_FONT_RENDER))
 }
 
 export function useIconFontRender(): IconFontRenderFn {
-  const injected = inject(ICON_FONT_RENDER_KEY, undefined)
-  return (type, attrs) => (injected?.value ?? NULL_ICON_FONT_RENDER)(type, attrs)
+    const injected = inject(ICON_FONT_RENDER_KEY, undefined)
+    return (type, attrs) => (injected?.value ?? NULL_ICON_FONT_RENDER)(type, attrs)
 }

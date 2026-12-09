@@ -34,7 +34,9 @@ const columns = [
 
 ### 属性 {#props}
 
-属性与 `QueryTable` **同名同形、逐个透传**，完整语义见 [QueryTable 的属性](../query-table/README.md#props)。本控件只做三件额外的事：把 `classes` / `styles` / `rootClass` / `prefixCls` 一起转下去、把 `drag` / `onRow` / `rowSelection` 转给表格、其余 attrs 原样透传。
+属性与 `QueryTable` **同名同形、逐个透传**，完整语义见 [QueryTable 的属性](../query-table/README.md#props)。本控件只做三件额外的事：把
+`classes` / `styles` / `rootClass` / `prefixCls` 一起转下去、把 `drag` / `onRow` / `rowSelection` 转给表格、其余 attrs
+原样透传。
 
 ### 事件 {#events}
 
@@ -42,30 +44,33 @@ const columns = [
 
 ### 插槽 {#slots}
 
-| 插槽 | 说明 | 类型 | 版本 |
-| --- | --- | --- | --- |
-| title | 卡片头 | `() => VNodeChild` | - |
-| extra | 卡片头右侧 | `() => VNodeChild` | - |
-| bodyCell | 单元格 | `(args: QueryTableBodyCellArgs) => VNodeChild` | - |
-| expandedRowRender | 展开行内容 | `(args: QueryTableExpandedRowArgs) => VNodeChild` | - |
+| 插槽              | 说明       | 类型                                              | 版本 |
+|-------------------|------------|---------------------------------------------------|------|
+| title             | 卡片头     | `() => VNodeChild`                                | -    |
+| extra             | 卡片头右侧 | `() => VNodeChild`                                | -    |
+| bodyCell          | 单元格     | `(args: QueryTableBodyCellArgs) => VNodeChild`    | -    |
+| expandedRowRender | 展开行内容 | `(args: QueryTableExpandedRowArgs) => VNodeChild` | -    |
 
 ### 方法 {#methods}
 
 通过模板 ref 拿：
 
-| 成员 | 说明 | 类型 | 版本 |
-| --- | --- | --- | --- |
-| fetchDataSource | 重新取数 | `() => Promise<void>` | - |
-| remove | 走统一的删除确认流程 | `(records: DefaultCrudEntity[]) => void` | - |
+| 成员            | 说明                 | 类型                                     | 版本 |
+|-----------------|----------------------|------------------------------------------|------|
+| fetchDataSource | 重新取数             | `() => Promise<void>`                    | -    |
+| remove          | 走统一的删除确认流程 | `(records: DefaultCrudEntity[]) => void` | -    |
 
 ## 类型 {#types}
 
 ### CrudTableConstructor {#crudtableconstructor}
 
-> 没有 `CrudTableProps`：门面的 props 就是 `QueryTableProps`，另加 `EmitsToProps<QueryTableEmits>` 与 expose 的 `CollectionExpose`。它自己是泛型的（`TBody` / `TEntity` / `TPage` / `TId`），模板里用 `l-crud-table` 时类型由这套参数推。
+> 没有 `CrudTableProps`：门面的 props 就是 `QueryTableProps`，另加 `EmitsToProps<QueryTableEmits>` 与 expose 的
+> `CollectionExpose`。它自己是泛型的（`TBody` / `TEntity` / `TPage` / `TId`），模板里用 `l-crud-table` 时类型由这套参数推。
 
 `CrudTableConstructor` 从包根 `@loncra/antdv-pro` 导出。
 
 ## 语义化 DOM {#semantic-dom}
 
-本控件不产生任何节点与类名：根就是 `QueryTable` 的根（再往下一层是 `BasicCrudQuery` 的卡片壳），`class` / `style` / `rootClass` / `prefixCls` / `classes` / `styles` 全部原样下推。区域表、类名顺序、attrs 落点与「无落点」清单都见 [QueryTable 的语义化 DOM](../query-table/README.md#semantic-dom)。
+本控件不产生任何节点与类名：根就是 `QueryTable` 的根（再往下一层是 `BasicCrudQuery` 的卡片壳），`class` / `style` /
+`rootClass` / `prefixCls` / `classes` / `styles` 全部原样下推。区域表、类名顺序、attrs
+落点与「无落点」清单都见 [QueryTable 的语义化 DOM](../query-table/README.md#semantic-dom)。

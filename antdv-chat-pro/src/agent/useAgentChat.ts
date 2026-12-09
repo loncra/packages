@@ -9,7 +9,7 @@ import {
     type AgentStreamTransport,
     AI_SERVER_EXECUTION_CHANNEL,
     CHAT_BUBBLE_TYPE,
-    type UserPluginInstallResult
+    type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
 import {useLocale} from '../_util/useLocale'
 import {createAgentDraftBinding} from './draft/createAgentDraftBinding'
@@ -35,7 +35,7 @@ function filterInstruction(keyword: string, dataSource: InstructionItem[]): Inst
 
 export function useAgentChat(
     props: {
-        installs: UserPluginInstallResult[]
+        installs: UserPluginInstallResponseBody[]
         self: Self
         buildHeaders?: () => Record<string, string>
         transport?: AgentStreamTransport

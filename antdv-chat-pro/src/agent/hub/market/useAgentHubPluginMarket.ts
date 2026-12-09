@@ -23,7 +23,11 @@ interface PageEnabledService<T> {
     pageEnabled: (request: PageRequest) => Promise<RestResult<TotalPage<T>>>
 }
 
-export function useAgentHubPluginMarket<T>(service: PageEnabledService<T>, groupCodePrefix: string) {
+export function useAgentHubPluginMarket<T>(
+    service: PageEnabledService<T>,
+    groupCodePrefix: string,
+    onLoadData?:(data:TotalPage<T>) => void
+) {
     const locale = useLocale('AgentHub')
     const loading = ref(false)
     const install = ref(false)
@@ -45,6 +49,7 @@ export function useAgentHubPluginMarket<T>(service: PageEnabledService<T>, group
             const result = await service.pageEnabled(request)
             if (result.data) {
                 dataSource.value = result.data
+                onLoadData?.(result.data)
             }
         } finally {
             loading.value = false

@@ -12,19 +12,19 @@
 
 /** 拆段：表单要把 key 交给 `a-form-item` 的 `name` **数组**（路径 key 才需要） */
 export function pathSegments(path: string): string[] {
-  return path.split('.')
+    return path.split('.')
 }
 
 /** 逐段走；中途遇到空值就停（读侧得到 `undefined`，写侧据此判"父容器不存在"） */
 function walk(source: unknown, keys: string[]): unknown {
-  return keys.reduce<unknown>(
-    (acc, key) => (acc == null ? undefined : (acc as Record<string, unknown>)[key]),
-    source,
-  )
+    return keys.reduce<unknown>(
+        (acc, key) => (acc == null ? undefined : (acc as Record<string, unknown>)[key]),
+        source,
+    )
 }
 
 export function readPath(source: unknown, path: string): unknown {
-  return walk(source, pathSegments(path))
+    return walk(source, pathSegments(path))
 }
 
 /**
@@ -36,13 +36,13 @@ export function readPath(source: unknown, path: string): unknown {
  * "声明写错当场抛"同一口径。（自检见 `.codebuddy/check-path.mjs`：这一步就是它抓出来的。）
  */
 export function writePath(target: unknown, path: string, value: unknown): void {
-  const keys = pathSegments(path)
-  const last = keys.pop()
-  const parent = walk(target, keys)
-  if (last == null || parent == null || typeof parent !== 'object') {
-    throw new Error(
-      `[crud-page] 写回路径 '${path}' 的父容器不存在或不是对象：检查表单 key 与实体形状（createEntity 要给全中间层）`,
-    )
-  }
-  ;(parent as Record<string, unknown>)[last] = value
+    const keys = pathSegments(path)
+    const last = keys.pop()
+    const parent = walk(target, keys)
+    if (last == null || parent == null || typeof parent !== 'object') {
+        throw new Error(
+            `[crud-page] 写回路径 '${path}' 的父容器不存在或不是对象：检查表单 key 与实体形状（createEntity 要给全中间层）`,
+        )
+    }
+    ;(parent as Record<string, unknown>)[last] = value
 }

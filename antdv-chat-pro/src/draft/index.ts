@@ -1,6 +1,6 @@
 export {
-  collectBlobsFromSlotConfig,
-  persistableToSlotConfig,
-  slotConfigToPersistable,
-  type RestoreDraftSlotFactories,
+    collectBlobsFromSlotConfig,
+    persistableToSlotConfig,
+    slotConfigToPersistable,
+    type RestoreDraftSlotFactories,
 } from './persistableSlots'

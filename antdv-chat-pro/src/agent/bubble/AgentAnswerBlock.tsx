@@ -7,34 +7,34 @@ import {isBlockRunning, markdownAttrs} from './useAgentAssistantContent'
 import type {AgentAnswerBlock as AgentAnswerBlockData} from '@loncra/chat-core'
 
 const AgentAnswerBlock = defineComponent({
-  name: 'LAgentAnswerBlock',
-  props: {
-    block: {type: Object as PropType<AgentAnswerBlockData>, required: true},
-  },
-  setup(props) {
-    const config = useConfig()
-    const prefixCls = computed(() => config.value.getPrefixCls('agent-bubble', AGENT_BUBBLE_PREFIX))
+    name: 'LAgentAnswerBlock',
+    props: {
+        block: {type: Object as PropType<AgentAnswerBlockData>, required: true},
+    },
+    setup(props) {
+        const config = useConfig()
+        const prefixCls = computed(() => config.value.getPrefixCls('agent-bubble', AGENT_BUBBLE_PREFIX))
 
-    return () => (
-      <Bubble
-        content=" "
-        class={`${prefixCls.value}-answer`}
-        v-slots={{
-          content: () => (
-            <Markdown
-              {...markdownAttrs({
-                content: props.block.value ?? '',
-                components: {code: MarkdownCodeRenderer},
-                paragraphTag: 'div',
-                streaming: {hasNextChunk: isBlockRunning(props.block)},
-                openLinksInNewTab: true,
-              })}
+        return () => (
+            <Bubble
+                content=" "
+                class={`${prefixCls.value}-answer`}
+                v-slots={{
+                    content: () => (
+                        <Markdown
+                            {...markdownAttrs({
+                                content: props.block.value ?? '',
+                                components: {code: MarkdownCodeRenderer},
+                                paragraphTag: 'div',
+                                streaming: {hasNextChunk: isBlockRunning(props.block)},
+                                openLinksInNewTab: true,
+                            })}
+                        />
+                    ),
+                }}
             />
-          ),
-        }}
-      />
-    )
-  },
+        )
+    },
 })
 
 export default AgentAnswerBlock

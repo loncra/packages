@@ -10,6 +10,7 @@
  * 而组件 props 那侧推断出 payload/body 类型时，整条绑定会立刻报错（模板里没法显式标泛型）。
  */
 export interface CollectionExpose<TEntity extends object> {
-  fetchDataSource: () => Promise<void | undefined>
-  remove(records: TEntity[]): void
+    fetchDataSource: () => Promise<void | undefined>
+
+    remove(records: TEntity[]): void
 }

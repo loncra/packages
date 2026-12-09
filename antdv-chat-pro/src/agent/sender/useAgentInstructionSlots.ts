@@ -5,48 +5,41 @@ import type {InstructionItem, InstructionMeasure, InstructionSenderHandle} from 
 import type {InstructionBlock} from '@loncra/chat-core'
 import {getEnumName, getEnumValue, type IdValueMetadata} from '@loncra/client/commons'
 import {
-    AI_SERVER_PLUGIN_INSTALL_LAYER,
+    AI_SERVER_PLUGIN_INSTALL_SCOPE,
     AI_SERVER_PLUGIN_INSTALL_STATUS,
-    AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
-    AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
-    type UserPluginInstallResult,
+    type UserPluginInstallResponseBody,
 } from '@loncra/client/ai'
 import {pluginTypeIcon} from '../hub/hubKinds'
 import type {AgentConversationRecord} from '../conversation'
 import type {AgentSenderExpose} from './types.ts'
+import {AUTH_SERVER_OWNERSHIP} from "@loncra/client";
 
 export const TRIGGER = '/'
 
-function matchesWorkspace(item: UserPluginInstallResult, workspaceId: string | undefined): boolean {
-    return workspaceId != null && String(item.workspace?.id ?? '') === workspaceId
+function matchesWorkspace(item: UserPluginInstallResponseBody, workspaceId: string | undefined): boolean {
+    return workspaceId != null && (item.workspaces || []).some((workspace) => workspace.id === workspaceId)
 }
 
 function appliesToWorkspace(
-    item: UserPluginInstallResult,
+    row: UserPluginInstallResponseBody,
     workspaceId: string | undefined,
     workspaceEnterprise: boolean,
 ): boolean {
-    const scope = getEnumValue(item.scope)
-    const workspaceScope = getEnumValue(item.workspaceScope)
-    if (scope === AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE) {
-        if (!workspaceEnterprise) {
-            return false
-        }
-        return workspaceScope !== AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
-            || matchesWorkspace(item, workspaceId)
+    if (getEnumValue(row.ownership) === AUTH_SERVER_OWNERSHIP.ENTERPRISE && !workspaceEnterprise) {
+        return false
     }
-    if (workspaceScope === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED) {
-        return matchesWorkspace(item, workspaceId)
+    if (getEnumValue(row.scope) === AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED) {
+        return matchesWorkspace(row, workspaceId)
     }
     return true
 }
 
-function layerOrder(item: UserPluginInstallResult): number {
-    return getEnumValue(item.layer) ?? AI_SERVER_PLUGIN_INSTALL_LAYER.USER_ROW
+function layerOrder(item: UserPluginInstallResponseBody): number {
+    return getEnumValue(item.ownership) === AUTH_SERVER_OWNERSHIP.ENTERPRISE ? 0 : 1
 }
 
-function toCatalogItem(item: UserPluginInstallResult): InstructionItem {
-    const targetType = getEnumValue(item.targetType)
+function toCatalogItem(item: UserPluginInstallResponseBody): InstructionItem {
+    const targetType = getEnumValue(item.type)
     const usable = getEnumValue(item.status) === AI_SERVER_PLUGIN_INSTALL_STATUS.ACTIVATED
     return {
         id: String(targetType + ':' + item.pluginPackage.id),
@@ -54,7 +47,7 @@ function toCatalogItem(item: UserPluginInstallResult): InstructionItem {
         metadata: {
             trigger: TRIGGER,
             group: targetType,
-            groupLabel: getEnumName(item.targetType),
+            groupLabel: getEnumName(item.type),
             slotPrefix: targetType,
             icon: item.pluginPackage.icon,
             packageId: item.pluginPackage.id,
@@ -68,8 +61,8 @@ function toCatalogItem(item: UserPluginInstallResult): InstructionItem {
 }
 
 function pickActive(
-    list: {item: UserPluginInstallResult; order: number}[],
-): {item: UserPluginInstallResult; order: number} | undefined {
+    list: { item: UserPluginInstallResponseBody; order: number }[],
+): { item: UserPluginInstallResponseBody; order: number } | undefined {
     let active = list[0]
     for (const candidate of list) {
         if (getEnumValue(candidate.item.status) !== AI_SERVER_PLUGIN_INSTALL_STATUS.DISABLED) {
@@ -81,16 +74,16 @@ function pickActive(
 }
 
 function groupInstalls(
-    installs: UserPluginInstallResult[],
+    installs: UserPluginInstallResponseBody[],
     workspaceId: string | undefined,
     workspaceEnterprise: boolean,
-): Map<string, {item: UserPluginInstallResult; order: number}[]> {
-    const grouped = new Map<string, {item: UserPluginInstallResult; order: number}[]>()
+): Map<string, { item: UserPluginInstallResponseBody; order: number }[]> {
+    const grouped = new Map<string, { item: UserPluginInstallResponseBody; order: number }[]>()
     for (const item of installs) {
         if (!item.pluginPackage || !appliesToWorkspace(item, workspaceId, workspaceEnterprise)) {
             continue
         }
-        const targetType = getEnumValue(item.targetType)
+        const targetType = getEnumValue(item.type)
         const id = String(targetType + ':' + item.pluginPackage.id)
         const list = grouped.get(id) ?? []
         list.push({item, order: layerOrder(item)})
@@ -100,11 +93,11 @@ function groupInstalls(
 }
 
 export function toCatalogItems(
-    installs: UserPluginInstallResult[],
+    installs: UserPluginInstallResponseBody[],
     workspace: AgentConversationRecord | undefined
 ): InstructionItem[] {
     const workspaceId = workspace?.id == null ? undefined : String(workspace.id)
-    const workspaceEnterprise = getEnumValue(workspace?.ownership) === AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE
+    const workspaceEnterprise = getEnumValue(workspace?.ownership) === AUTH_SERVER_OWNERSHIP.ENTERPRISE
 
     const items: InstructionItem[] = []
     for (const list of groupInstalls(installs, workspaceId, workspaceEnterprise).values()) {
@@ -131,7 +124,7 @@ export function useAgentInstructionSlots(options: {
             customRender: (value: IdValueMetadata<string, string>, _onChange, _slotProps, item) => {
                 const slotKey = 'key' in item && item.key ? item.key : ''
                 const prefix = item.type === 'custom'
-                    ? String((item.props as {prefix?: string} | undefined)?.prefix ?? '')
+                    ? String((item.props as { prefix?: string } | undefined)?.prefix ?? '')
                     : ''
                 const icon = pluginTypeIcon(prefix.replace('/', ''))
                 return h(Tag, {key: slotKey, variant: 'outlined'}, {

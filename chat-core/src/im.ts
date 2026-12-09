@@ -4,31 +4,32 @@
  */
 import type {NameValueEnumMetadata} from '@loncra/client/commons'
 import type {UserChatMessageResponseBody} from '@loncra/client/message'
-import type {TextBlock, SharedContentBlock} from './content.ts'
+import type {SharedContentBlock, TextBlock} from './content.ts'
 import type {ChatBubbleBody, ChatBubbleItem} from './session.ts'
 import type {DraftRecordBase} from './draft.ts'
 
 /** IM 自定义词槽。与 CustomBlock 的差别是没有 id。 */
 export interface ImCustomBlock<TSlotKind extends string, TValue = string>
-  extends TextBlock<'custom', TValue> {
-  slotKind: TSlotKind
+    extends TextBlock<'custom', TValue> {
+    slotKind: TSlotKind
 }
 
 /** 来源：chat.ts ReferenceBlock。value 用 @loncra/client/message 的响应体，不依赖管理端 @/types。 */
 export interface ReferenceBlock
-  extends ImCustomBlock<'reference', UserChatMessageResponseBody[]> {}
+    extends ImCustomBlock<'reference', UserChatMessageResponseBody[]> {
+}
 
 /** 来源：chat.ts UndoBlock */
 export interface UndoBlock extends ImCustomBlock<'undo'> {
-  tooltip?: string
+    tooltip?: string
 }
 
 /** 来源：chat.ts CallBlock。value 是通话取值枚举，同名字段来自 TextBlock。 */
 export interface CallBlock extends ImCustomBlock<'call', NameValueEnumMetadata<number>> {
-  userChatCallId: number
-  caller: string
-  scene: NameValueEnumMetadata<number>
-  status: NameValueEnumMetadata<number>
+    userChatCallId: number
+    caller: string
+    scene: NameValueEnumMetadata<number>
+    status: NameValueEnumMetadata<number>
 }
 
 export type ImContentBlock = SharedContentBlock | ReferenceBlock | UndoBlock | CallBlock
@@ -41,15 +42,16 @@ export type ImBubbleBody = ChatBubbleBody<ImContentBlock>
  * 列表项上的 key / role 来自 ChatBubbleItem。
  */
 export interface ImChatBubble
-  extends Omit<UserChatMessageResponseBody, 'content'>,
-    ChatBubbleItem<ImContentBlock> {}
+    extends Omit<UserChatMessageResponseBody, 'content'>,
+        ChatBubbleItem<ImContentBlock> {
+}
 
 /**
  * 来源：draft.ts ImDraftRecord。
  * 引用条只挂在这条草稿上。refMessages 与 ReferenceBlock.value 同一消息类型。
  */
 export interface ImDraftRecord extends DraftRecordBase {
-  scope: 'im'
-  id: string
-  refMessages: UserChatMessageResponseBody[]
+    scope: 'im'
+    id: string
+    refMessages: UserChatMessageResponseBody[]
 }

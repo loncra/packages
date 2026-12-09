@@ -3,13 +3,13 @@ export {default as Provider} from './config-provider'
 export {default as BubbleList} from './bubble-list'
 export {DEFAULT_BUBBLE_LIST_ROLE, toAxBubbleItem, useBubbleList} from './bubble-list'
 export type {
-  BubbleListApi,
-  BubbleListCallbacks,
-  BubbleListExpose,
-  BubbleListItem,
-  BubbleListProps,
-  BubbleRenderRow,
-  BubbleSession,
+    BubbleListApi,
+    BubbleListCallbacks,
+    BubbleListExpose,
+    BubbleListItem,
+    BubbleListProps,
+    BubbleRenderRow,
+    BubbleSession,
 } from './bubble-list'
 
 export {default as SenderSlotBubbleContent} from './sender-slot-bubble-content'
@@ -56,11 +56,11 @@ export {default as ImContact} from './im/contact/ImContact'
 export {default as ImChatView} from './im/chat/ImChatView'
 export type {ImChatViewExpose} from './im/chat/types.ts'
 export {ImRoomSettings} from './im/room'
-export {useAgentConversations, agentMenuKeys, isDefaultWorkspace} from './agent/conversation'
+export {useAgentConversations, agentMenuKeys, isDefaultWorkspace, workspaceKind} from './agent/conversation'
 export type {
-  AgentConversationActions,
-  AgentConversationHost,
-  AgentConversationRecord,
+    AgentConversationActions,
+    AgentConversationHost,
+    AgentConversationRecord,
 } from './agent/conversation'
 export {default as AgentConversationList} from './agent/conversation/AgentConversationList.tsx'
 export {default as AgentBubbleFooter} from './agent/bubble/AgentBubbleFooter.tsx'
@@ -70,33 +70,33 @@ export {default as AgentBubbleList} from './agent/bubble/AgentBubbleList.tsx'
 export {default as AgentChat} from './agent/AgentChat'
 export type {AgentSession} from './agent/types'
 export type {PluginComponent, PluginOverride} from './agent/hub/types'
-export {default as SkillReleaseChangeLog} from './agent/hub/market/skill-release-change-log/SkillReleaseChangeLog'
+export {default as SkillReleaseChangeLog} from './agent/hub/market/skill/change-log/SkillReleaseChangeLog.tsx'
 
 export {default as FileEditor} from './file-editor'
 export type {
-  FileEditorClasses,
-  FileEditorProps,
-  FileEditorStyles,
+    FileEditorClasses,
+    FileEditorProps,
+    FileEditorStyles,
 } from './file-editor'
 export {default as FileView} from './file-view'
 export type {
-  FileViewClasses,
-  FileViewExpose,
-  FileViewNode,
-  FileViewOpenResult,
-  FileViewProps,
-  FileViewSlots,
-  FileViewSource,
-  FileViewStyles,
+    FileViewClasses,
+    FileViewExpose,
+    FileViewNode,
+    FileViewOpenResult,
+    FileViewProps,
+    FileViewSlots,
+    FileViewSource,
+    FileViewStyles,
 } from './file-view'
 export {default as AttachmentFileEditor} from './attachment-file-editor'
 export type {AttachmentFileEditorProps, FileEditorNode} from './attachment-file-editor'
 
 export {default as SystemUserPanel} from './system-user-panel'
 export type {
-  SystemUserContactItem,
-  SystemUserPanelClasses,
-  SystemUserPanelEmits,
-  SystemUserPanelProps,
-  SystemUserPanelStyles,
+    SystemUserContactItem,
+    SystemUserPanelClasses,
+    SystemUserPanelEmits,
+    SystemUserPanelProps,
+    SystemUserPanelStyles,
 } from './system-user-panel'

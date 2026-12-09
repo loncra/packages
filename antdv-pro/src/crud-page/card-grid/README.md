@@ -11,7 +11,8 @@
 ## 与表格形态的两处分道
 
 - **没有 `columns`**：卡片外观由 `#item` 插槽自己画（不写就用内置默认卡）；
-- **来源只能显式声明**：卡片没有"列上的搜索项"可推导，要预加载的枚举 / 字典在声明里写 `enums` / `dictionaryCodes`（本壳统一拉好并 expose，插槽里直接用）。
+- **来源只能显式声明**：卡片没有"列上的搜索项"可推导，要预加载的枚举 / 字典在声明里写 `enums` / `dictionaryCodes`（本壳统一拉好并
+  expose，插槽里直接用）。
 
 ## 代码演示 {#examples}
 
@@ -67,43 +68,45 @@ export const carouselHomePage = defineCardGridPage<CarouselSavePayload, Carousel
 
 ### 属性 {#props}
 
-| 属性 | 说明 | 类型 | 默认值 |
-| --- | --- | --- | --- |
-| page | `defineCardGridPage` 产物 | `CrudCardGridDefinition` | 必填 |
-| variant | 宿主形态名 | string | - |
-| extra | 宿主数据，透传给声明回调 | `Record<string, unknown>` | `{}` |
-| title | 卡片头（同 `CrudCardGrid.title`）：`false` = 不渲染 | `VNode \| boolean` | - |
-| query | 预置查询条件 | `FilterRequest \| PageRequest` | - |
-| plain | 内嵌形态：不要卡片壳 | boolean | `false` |
+| 属性    | 说明                                                | 类型                           | 默认值  |
+|---------|-----------------------------------------------------|--------------------------------|---------|
+| page    | `defineCardGridPage` 产物                           | `CrudCardGridDefinition`       | 必填    |
+| variant | 宿主形态名                                          | string                         | -       |
+| extra   | 宿主数据，透传给声明回调                            | `Record<string, unknown>`      | `{}`    |
+| title   | 卡片头（同 `CrudCardGrid.title`）：`false` = 不渲染 | `VNode \| boolean`             | -       |
+| query   | 预置查询条件                                        | `FilterRequest \| PageRequest` | -       |
+| plain   | 内嵌形态：不要卡片壳                                | boolean                        | `false` |
 
 ### 事件 {#events}
 
-| 事件 | 说明 |
-| --- | --- |
-| add / edit / detail | 默认语义 = 按声明 `routes` 跳转；绑同名事件 = 接管 |
-| drop | 落库出口：声明 `cardGrid.onDrop`（第二参 `app` 里有 `collection` 可刷新）；绑同名事件 = 接管（`$attrs` 展开在显式绑定之后） |
-| deleted / action | 经 `$attrs` 直通 `CrudCardGrid` |
+| 事件                | 说明                                                                                                                        |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| add / edit / detail | 默认语义 = 按声明 `routes` 跳转；绑同名事件 = 接管                                                                          |
+| drop                | 落库出口：声明 `cardGrid.onDrop`（第二参 `app` 里有 `collection` 可刷新）；绑同名事件 = 接管（`$attrs` 展开在显式绑定之后） |
+| deleted / action    | 经 `$attrs` 直通 `CrudCardGrid`                                                                                             |
 
 ### 插槽 {#slots}
 
-| 插槽 | 说明 |
-| --- | --- |
-| title / extra / empty | 卡片头 / 头部右侧 / 空态，直通 `CrudCardGrid` |
-| item | 每张卡片：给了它内置默认卡就不渲染，`itemActions` / `dragEnabled` / `onDragStart` / `onDragEnd` 都在插槽参数里 |
-| itemActions | 项内动作区域（与 `#item` 二选一时通常配 `#item` 自己放） |
+| 插槽                  | 说明                                                                                                           |
+|-----------------------|----------------------------------------------------------------------------------------------------------------|
+| title / extra / empty | 卡片头 / 头部右侧 / 空态，直通 `CrudCardGrid`                                                                  |
+| item                  | 每张卡片：给了它内置默认卡就不渲染，`itemActions` / `dragEnabled` / `onDragStart` / `onDragEnd` 都在插槽参数里 |
+| itemActions           | 项内动作区域（与 `#item` 二选一时通常配 `#item` 自己放）                                                       |
 
 ### 方法 {#methods}
 
-| 成员 | 说明 |
-| --- | --- |
-| fetchDataSource | 重新取数 |
-| clearDataSource | 清空数据 |
+| 成员                                | 说明                                                               |
+|-------------------------------------|--------------------------------------------------------------------|
+| fetchDataSource                     | 重新取数                                                           |
+| clearDataSource                     | 清空数据                                                           |
 | dataSource / buckets / dictionaries | 当前数据与已加载的来源（`#item` 逃生读它们，别再发一次同样的请求） |
 
 ## 类型 {#types}
 
-`CrudCardGridPageProps` / `CrudCardGridPageExpose` / `CrudCardGridPageSlots` / `CrudCardGridPageConstructor` 定义在本目录 `types.ts`，从包根 `@loncra/antdv-pro` 导出。
+`CrudCardGridPageProps` / `CrudCardGridPageExpose` / `CrudCardGridPageSlots` / `CrudCardGridPageConstructor` 定义在本目录
+`types.ts`，从包根 `@loncra/antdv-pro` 导出。
 
 ## 语义化 DOM {#semantic-dom}
 
-本壳不产生自己的节点：根就是 [`CrudCardGrid`](../../crud-card-grid/README.md#semantic-dom) 的根，`$attrs` 直通；区域表见 CrudCardGrid 的语义化 DOM。
+本壳不产生自己的节点：根就是 [`CrudCardGrid`](../../crud-card-grid/README.md#semantic-dom) 的根，`$attrs` 直通；区域表见
+CrudCardGrid 的语义化 DOM。

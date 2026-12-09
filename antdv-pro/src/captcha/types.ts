@@ -3,20 +3,21 @@
 export type {CaptchaGenerationResult, CaptchaInterceptToken, CaptchaToken}
 
 export interface CaptchaSendResult {
-  token: CaptchaToken
-  captchaParams: Record<string, unknown>
-  generateResult: CaptchaGenerationResult
+    token: CaptchaToken
+    captchaParams: Record<string, unknown>
+    generateResult: CaptchaGenerationResult
 }
 
 export interface BehaviorVerifier {
-  supports(type: string): boolean
-  verify(token: CaptchaInterceptToken): Promise<string | undefined>
+    supports(type: string): boolean
+
+    verify(token: CaptchaInterceptToken): Promise<string | undefined>
 }
 
 export interface CaptchaSendButtonClasses {
-  timer?: string
+    timer?: string
 }
 
 export interface CaptchaSendButtonStyles {
-  timer?: Record<string, string | number>
+    timer?: Record<string, string | number>
 }

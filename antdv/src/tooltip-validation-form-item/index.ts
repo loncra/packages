@@ -2,6 +2,6 @@ import TooltipValidationFormItem from './TooltipValidationFormItem'
 
 export default TooltipValidationFormItem
 export type {
-  TooltipValidationFormItemProps,
-  TooltipValidationFormItemSlots,
+    TooltipValidationFormItemProps,
+    TooltipValidationFormItemSlots,
 } from './types'

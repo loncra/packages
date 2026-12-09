@@ -6,8 +6,8 @@ export {useTianaiCaptcha} from './useTianaiCaptcha.ts'
 export {createTianaiBehaviorVerifier} from './behaviorVerifiers.ts'
 export type {TianaiCaptchaInstance} from './tianai.d.ts'
 export type {
-  BehaviorVerifier,
-  CaptchaSendButtonClasses,
-  CaptchaSendButtonStyles,
-  CaptchaSendResult,
+    BehaviorVerifier,
+    CaptchaSendButtonClasses,
+    CaptchaSendButtonStyles,
+    CaptchaSendResult,
 } from './types.ts'

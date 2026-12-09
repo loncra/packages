@@ -7,36 +7,36 @@ import {AuthServerService} from '@loncra/client/auth'
 import {AttachmentService} from '@loncra/client/resource'
 
 const UserAvatar = defineComponent({
-  name: 'LUserAvatar',
-  inheritAttrs: false,
-  props: {
-    user: Object as PropType<PlatformUser | UserMetadata>,
-    fallback: String,
-    prefixCls: String,
-    rootClass: String,
-  },
-  setup(props, {slots, attrs}) {
-    const config = useConfig()
-    const prefixCls = computed(() =>
-      config.value.getPrefixCls('user-avatar', props.prefixCls ?? 'loncra-user-avatar'),
-    )
+    name: 'LUserAvatar',
+    inheritAttrs: false,
+    props: {
+        user: Object as PropType<PlatformUser | UserMetadata>,
+        fallback: String,
+        prefixCls: String,
+        rootClass: String,
+    },
+    setup(props, {slots, attrs}) {
+        const config = useConfig()
+        const prefixCls = computed(() =>
+            config.value.getPrefixCls('user-avatar', props.prefixCls ?? 'loncra-user-avatar'),
+        )
 
-    return () => {
-      const {class: attrClass, style: attrStyle, ...rest} = attrs
-      const src = AttachmentService.getAvatarUrlIfNotNull(props.user?.avatar) || props.fallback
-      const letter = AuthServerService.getPrincipalNameByUserDetails(props.user).substring(0, 1)
-      return (
-        <Avatar
-          {...rest}
-          src={src}
-          class={classNames(prefixCls.value, props.rootClass, attrClass)}
-          style={attrStyle as never}
-        >
-          {slots.text?.() ?? letter}
-        </Avatar>
-      )
-    }
-  },
+        return () => {
+            const {class: attrClass, style: attrStyle, ...rest} = attrs
+            const src = AttachmentService.getAvatarUrlIfNotNull(props.user?.avatar) || props.fallback
+            const letter = AuthServerService.getPrincipalNameByUserDetails(props.user).substring(0, 1)
+            return (
+                <Avatar
+                    {...rest}
+                    src={src}
+                    class={classNames(prefixCls.value, props.rootClass, attrClass)}
+                    style={attrStyle as never}
+                >
+                    {slots.text?.() ?? letter}
+                </Avatar>
+            )
+        }
+    },
 })
 
 export default UserAvatar

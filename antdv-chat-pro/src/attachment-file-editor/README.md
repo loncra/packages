@@ -17,17 +17,17 @@
 
 ### 属性 {#props}
 
-| 属性 | 说明 | 类型 | 默认值 | 版本 |
-| --- | --- | --- | --- | --- |
-| bucket | 附件桶 | `string` | 必填 | - |
-| path | 根路径 | `string` | 必填 | - |
-| readonly | 只读。不渲染写操作，也不替换文本页 | `boolean` | `false` | - |
-| name | 传给 `FileView` 的标题 | `string` | - | - |
-| height / maxHeight | 写在本控件根上，内部预览铺满 | `string \| number` | - | - |
-| getIcon | 原样传给 `FileView`，参数是 `FileViewNode` | `(node: FileViewNode) => VNodeChild` | - | - |
-| classes / styles | 见「语义化 DOM」。`root` 落在本控件根上，其余区域传给内部 `FileView` | - | - | - |
-| rootClass | 并入本控件根的类名 | `string` | - | - |
-| prefixCls | 本控件根和隐藏上传触发器的前缀 | `string` | `loncra-attachment-file-editor` | - |
+| 属性               | 说明                                                                 | 类型                                 | 默认值                          | 版本 |
+|--------------------|----------------------------------------------------------------------|--------------------------------------|---------------------------------|------|
+| bucket             | 附件桶                                                               | `string`                             | 必填                            | -    |
+| path               | 根路径                                                               | `string`                             | 必填                            | -    |
+| readonly           | 只读。不渲染写操作，也不替换文本页                                   | `boolean`                            | `false`                         | -    |
+| name               | 传给 `FileView` 的标题                                               | `string`                             | -                               | -    |
+| height / maxHeight | 写在本控件根上，内部预览铺满                                         | `string \| number`                   | -                               | -    |
+| getIcon            | 原样传给 `FileView`，参数是 `FileViewNode`                           | `(node: FileViewNode) => VNodeChild` | -                               | -    |
+| classes / styles   | 见「语义化 DOM」。`root` 落在本控件根上，其余区域传给内部 `FileView` | -                                    | -                               | -    |
+| rootClass          | 并入本控件根的类名                                                   | `string`                             | -                               | -    |
+| prefixCls          | 本控件根和隐藏上传触发器的前缀                                       | `string`                             | `loncra-attachment-file-editor` | -    |
 
 宿主的 `class` / `style` 以及其余 attrs 落在本控件根上。`height` / `maxHeight` 写在这个根上，内部 `FileView` 用 `100%` 铺满。
 
@@ -40,9 +40,9 @@
 
 ## 语义化 DOM {#semantic-dom}
 
-| 区域 | 说明 |
-| --- | --- |
-| root | 根 div。类名顺序：`prefixCls`、`hashId`、`cssVarCls`、`classes.root`、`rootClass`、宿主 `class`。`style` 为高度、`styles.root`、宿主 `style` |
-| splitter / panel / panelMain | 传给内部 `FileView` 的同名区域 |
+| 区域                         | 说明                                                                                                                                         |
+|------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| root                         | 根 div。类名顺序：`prefixCls`、`hashId`、`cssVarCls`、`classes.root`、`rootClass`、宿主 `class`。`style` 为高度、`styles.root`、宿主 `style` |
+| splitter / panel / panelMain | 传给内部 `FileView` 的同名区域                                                                                                               |
 
 无落点：内部 `FileView` 的根没有单独的 key。隐藏的上传触发器不是宿主入口。

@@ -18,9 +18,9 @@ export type ChatRole = (typeof CHAT_BUBBLE_TYPE)[keyof typeof CHAT_BUBBLE_TYPE]
 
 /** 来源：chat.ts BaseChatBubble。TBlock 至少有 TextBlock 的 type 和 value。id 类型由业务气泡自己定义（IM number、Agent string）。 */
 export interface ChatBubbleBody<TBlock extends TextBlock<string, unknown>> {
-  creationTime?: number
-  version?: number
-  content: TBlock[]
+    creationTime?: number
+    version?: number
+    content: TBlock[]
 }
 
 /**
@@ -29,28 +29,28 @@ export interface ChatBubbleBody<TBlock extends TextBlock<string, unknown>> {
  * IM 业务字段在 ImChatBubble，Agent 业务字段在 AgentChatBubble。
  */
 export interface ChatBubbleItem<TBlock extends TextBlock<string, unknown>>
-  extends ChatBubbleBody<TBlock> {
-  key: string | number
-  role: ChatRole
-  hide?: boolean
-  flashPending?: boolean
-  /** 来源：chat.ts。ax-bubble 的 loading。 */
-  loading?: boolean
+    extends ChatBubbleBody<TBlock> {
+    key: string | number
+    role: ChatRole
+    hide?: boolean
+    flashPending?: boolean
+    /** 来源：chat.ts。ax-bubble 的 loading。 */
+    loading?: boolean
 }
 
 /** 「没有更多」、锚点提示、时间分隔。这些行没有消息 id，正文是一条 TextBlock。 */
 export function textBubble(
-  key: string | number,
-  value: string,
-  role: typeof CHAT_BUBBLE_TYPE.SYSTEM | typeof CHAT_BUBBLE_TYPE.DIVIDER = CHAT_BUBBLE_TYPE.SYSTEM,
-  creationTime?: number,
+    key: string | number,
+    value: string,
+    role: typeof CHAT_BUBBLE_TYPE.SYSTEM | typeof CHAT_BUBBLE_TYPE.DIVIDER = CHAT_BUBBLE_TYPE.SYSTEM,
+    creationTime?: number,
 ): ChatBubbleItem<TextBlock> {
-  return {
-    key,
-    role,
-    content: [{type: 'text', value}],
-    ...(creationTime === undefined ? {} : {creationTime}),
-  }
+    return {
+        key,
+        role,
+        content: [{type: 'text', value}],
+        ...(creationTime === undefined ? {} : {creationTime}),
+    }
 }
 
 /**
@@ -59,29 +59,29 @@ export function textBubble(
  * 入参按 type + value 收，IM / Agent / 纯展示行都能传。
  */
 export function bubbleListContent(item: {
-  role: ChatRole
-  content: readonly TextBlock<string, unknown>[]
+    role: ChatRole
+    content: readonly TextBlock<string, unknown>[]
 }): string | readonly TextBlock<string, unknown>[] {
-  const block = item.content[0]
-  if (
-    (item.role === CHAT_BUBBLE_TYPE.SYSTEM || item.role === CHAT_BUBBLE_TYPE.DIVIDER)
-    && item.content.length === 1
-    && block?.type === 'text'
-    && typeof block.value === 'string'
-  ) {
-    return block.value
-  }
-  return item.content
+    const block = item.content[0]
+    if (
+        (item.role === CHAT_BUBBLE_TYPE.SYSTEM || item.role === CHAT_BUBBLE_TYPE.DIVIDER)
+        && item.content.length === 1
+        && block?.type === 'text'
+        && typeof block.value === 'string'
+    ) {
+        return block.value
+    }
+    return item.content
 }
 
 /** 来源：chat.ts ActiveChatSession */
 export interface ActiveChatSession<
-  TBubble extends ChatBubbleItem<TextBlock<string, unknown>>,
+    TBubble extends ChatBubbleItem<TextBlock<string, unknown>>,
 > {
-  loading: boolean
-  isOnFirstPage?: boolean
-  isOnLastPage?: boolean
-  dataSource: PageResult<TBubble>
+    loading: boolean
+    isOnFirstPage?: boolean
+    isOnLastPage?: boolean
+    dataSource: PageResult<TBubble>
 }
 
 /**
@@ -90,34 +90,34 @@ export interface ActiveChatSession<
  * append 为 false 插到头部。
  */
 export function appendMessages<TBlock extends TextBlock<string, unknown>>(
-  body: ChatBubbleBody<TBlock> & {id?: string | number},
-  role: ChatRole,
-  bubbleList: ChatBubbleItem<TBlock>[],
-  append = false,
-  hide = false,
+    body: ChatBubbleBody<TBlock> & { id?: string | number },
+    role: ChatRole,
+    bubbleList: ChatBubbleItem<TBlock>[],
+    append = false,
+    hide = false,
 ): void {
-  const content = body.content ?? []
-  const key = String(body.id)
-  const toItem = (blocks: TBlock[]): ChatBubbleItem<TBlock> => ({
-    ...body,
-    key,
-    role,
-    content: blocks,
-    hide,
-  })
-  const index = bubbleList.findIndex((b) => b.key === key)
-  if (index >= 0) {
-    bubbleList[index] = toItem(content)
-    return
-  }
+    const content = body.content ?? []
+    const key = String(body.id)
+    const toItem = (blocks: TBlock[]): ChatBubbleItem<TBlock> => ({
+        ...body,
+        key,
+        role,
+        content: blocks,
+        hide,
+    })
+    const index = bubbleList.findIndex((b) => b.key === key)
+    if (index >= 0) {
+        bubbleList[index] = toItem(content)
+        return
+    }
 
-  const items = role === CHAT_BUBBLE_TYPE.SYSTEM
-    ? content.map((block) => toItem([block]))
-    : [toItem(content)]
+    const items = role === CHAT_BUBBLE_TYPE.SYSTEM
+        ? content.map((block) => toItem([block]))
+        : [toItem(content)]
 
-  if (!append) {
-    bubbleList.splice(0, 0, ...items)
-  } else {
-    bubbleList.push(...items)
-  }
+    if (!append) {
+        bubbleList.splice(0, 0, ...items)
+    } else {
+        bubbleList.push(...items)
+    }
 }

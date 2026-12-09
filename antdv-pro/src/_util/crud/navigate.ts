@@ -12,11 +12,11 @@ export type CrudNavigateKind = 'home' | 'add' | 'edit' | 'detail'
  * 放任何一侧都会让另一侧反向依赖。
  */
 export interface CrudNavigateTarget<TRecord = BasicIdMetadata<unknown>> {
-  kind: CrudNavigateKind
-  /** 页面声明的 `routes[kind]`；声明没写就是 undefined（宿主应当忽略这次跳转） */
-  name?: string
-  /** edit / detail 的当前行；add / home 为空 */
-  record?: TRecord
-  /** 宿主形态名：宿主自己起名（如 `'picker'`）；不传 = 宿主没给形态名（整页） */
-  variant?: string
+    kind: CrudNavigateKind
+    /** 页面声明的 `routes[kind]`；声明没写就是 undefined（宿主应当忽略这次跳转） */
+    name?: string
+    /** edit / detail 的当前行；add / home 为空 */
+    record?: TRecord
+    /** 宿主形态名：宿主自己起名（如 `'picker'`）；不传 = 宿主没给形态名（整页） */
+    variant?: string
 }

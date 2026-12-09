@@ -11,18 +11,18 @@ import type {ImDraftRecord} from '../im.ts'
  * 索引：`principal` 登出批量删；`updatedAt` 配额满时 LRU 驱逐。
  */
 export class DraftDatabase extends Dexie {
-  imDrafts!: EntityTable<ImDraftRecord, 'id'>
-  agentDrafts!: EntityTable<AgentDraftRecord, 'id'>
-  blobs!: EntityTable<DraftBlobRow, 'id'>
+    imDrafts!: EntityTable<ImDraftRecord, 'id'>
+    agentDrafts!: EntityTable<AgentDraftRecord, 'id'>
+    blobs!: EntityTable<DraftBlobRow, 'id'>
 
-  constructor() {
-    super('chat-drafts')
-    this.version(1).stores({
-      imDrafts: 'id, principal, targetId, updatedAt',
-      agentDrafts: 'id, principal, targetId, updatedAt',
-      blobs: 'id, principal',
-    })
-  }
+    constructor() {
+        super('chat-drafts')
+        this.version(1).stores({
+            imDrafts: 'id, principal, targetId, updatedAt',
+            agentDrafts: 'id, principal, targetId, updatedAt',
+            blobs: 'id, principal',
+        })
+    }
 }
 
 export const draftDatabase = new DraftDatabase()

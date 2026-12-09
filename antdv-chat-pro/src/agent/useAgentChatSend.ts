@@ -16,9 +16,9 @@ import {
 import type {AgentConversationRecord} from './conversation'
 import type {AgentSession} from './types'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
-import type {AgentSenderExpose} from './sender/types.ts'
-import type {BubbleListExpose} from '../bubble-list/types'
-import type {useAgentHistory} from './history/useAgentHistory'
+import type {AgentSenderExpose} from './sender'
+import type {BubbleListExpose} from '../bubble-list'
+import type {useAgentHistory} from './history'
 
 function running(session: AgentSession | undefined): boolean {
     if (!session) {
@@ -28,7 +28,7 @@ function running(session: AgentSession | undefined): boolean {
         if (item.role !== CHAT_BUBBLE_TYPE.AI) {
             return false
         }
-        const status = (item as {status?: unknown}).status
+        const status = (item as { status?: unknown }).status
         if (status == null) {
             return false
         }
@@ -40,7 +40,7 @@ function buildChatMessages(
     data: AgentChatResponseBody,
     blocks: unknown[],
     conversationId: string,
-): {user: AgentMessageEntity; assistant: AgentMessageEntity} {
+): { user: AgentMessageEntity; assistant: AgentMessageEntity } {
     const userMessage: AgentMessageEntity = {
         model: data.conversation.lastModel!,
         type: data.conversation.lastChatType!,
@@ -71,7 +71,7 @@ export function useAgentChatSend(options: {
     history: AgentChatHistory
     senderRef: Ref<AgentSenderExpose | undefined>
     bubbleListRef: Ref<BubbleListExpose | undefined>
-    form: {modelId: number | undefined; type: number}
+    form: { modelId: number | undefined; type: number }
     placeConversation: (body: AgentConversationEntity) => AgentSession
     updateMenu: (item: AgentConversationRecord) => void
     onActive: (session: AgentSession | undefined) => void
@@ -91,7 +91,7 @@ export function useAgentChatSend(options: {
         const blocks: unknown[] = []
         for (const slot of slotConfig) {
             if (slot.type === 'custom' && slot.props?.slotKind === 'instruction' && slot.key) {
-                const value = slot.props.defaultValue as {id?: string; value?: string} | undefined
+                const value = slot.props.defaultValue as { id?: string; value?: string } | undefined
                 blocks.push({
                     id: slot.key,
                     value: {id: value?.id, value: value?.value},

@@ -5,19 +5,18 @@ import {DetailSearchRestfulService} from './detailSearchRestfulService.ts'
 import {formUrlEncoded} from '../utils/formUrlEncoded.ts'
 
 export class FindSearchRestfulService<
-  TEntity extends BasicIdMetadata<TId>,
-  TId = TEntity[typeof SYSTEM_CONSTANT.ID_NAME],
+    TEntity extends BasicIdMetadata<TId>,
+    TId = TEntity[typeof SYSTEM_CONSTANT.ID_NAME],
 > extends DetailSearchRestfulService<TEntity, TId>
-  implements FindSearchService<TEntity, TId>
-{
-  static readonly FIND_URL = '/find'
+    implements FindSearchService<TEntity, TId> {
+    static readonly FIND_URL = '/find'
 
-  find(request: FilterRequest): Promise<RestResult<TEntity[]>> {
-    return http().request({
-      url: this.resolvedBaseUrl + FindSearchRestfulService.FIND_URL,
-      method: 'POST',
-      data: formUrlEncoded(request as Record<string, unknown>),
-      bodyType: 'form',
-    })
-  }
+    find(request: FilterRequest): Promise<RestResult<TEntity[]>> {
+        return http().request({
+            url: this.resolvedBaseUrl + FindSearchRestfulService.FIND_URL,
+            method: 'POST',
+            data: formUrlEncoded(request as Record<string, unknown>),
+            bodyType: 'form',
+        })
+    }
 }

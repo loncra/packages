@@ -39,26 +39,26 @@ const value = ref<SystemUserContactItem[]>([])
 
 ### 属性 {#props}
 
-| 属性 | 说明 | 类型 | 默认值 | 版本 |
-| --- | --- | --- | --- | --- |
-| dataSource | 可选项数据源 | `SystemUserContactItem[]` | `[]` | - |
-| value | 已选集合，`v-model:value` | `SystemUserContactItem[]` | `[]` | - |
-| selected | 是否可多选；`true` 时点击列表项切换选中并写回 `value` | `boolean` | `true` | - |
-| filter | 在搜索过滤之后执行的追加过滤 | `(item: SystemUserContactItem) => boolean` | `() => true` | - |
-| hideSelectPanel | 隐藏右侧「已选择的成员」面板 | `boolean` | `false` | - |
-| hideSearch | 隐藏搜索框 | `boolean` | `false` | - |
-| avatarSize | 列表内头像尺寸，经 attrs 透传给 `UserAvatar` → Avatar 的 `size` | `string \| number` | `'large'` | - |
-| prefixCls | 自定义前缀类名 | `string` | - | - |
-| rootClass | 根类名，并入根节点 `class` | `string` | - | - |
-| classes | 语义化 DOM 区域类名，见[语义化 DOM](#semantic-dom) | `SystemUserPanelClasses` | - | - |
-| styles | 语义化 DOM 区域样式，见[语义化 DOM](#semantic-dom) | `SystemUserPanelStyles` | - | - |
+| 属性            | 说明                                                            | 类型                                       | 默认值       | 版本 |
+|-----------------|-----------------------------------------------------------------|--------------------------------------------|--------------|------|
+| dataSource      | 可选项数据源                                                    | `SystemUserContactItem[]`                  | `[]`         | -    |
+| value           | 已选集合，`v-model:value`                                       | `SystemUserContactItem[]`                  | `[]`         | -    |
+| selected        | 是否可多选；`true` 时点击列表项切换选中并写回 `value`           | `boolean`                                  | `true`       | -    |
+| filter          | 在搜索过滤之后执行的追加过滤                                    | `(item: SystemUserContactItem) => boolean` | `() => true` | -    |
+| hideSelectPanel | 隐藏右侧「已选择的成员」面板                                    | `boolean`                                  | `false`      | -    |
+| hideSearch      | 隐藏搜索框                                                      | `boolean`                                  | `false`      | -    |
+| avatarSize      | 列表内头像尺寸，经 attrs 透传给 `UserAvatar` → Avatar 的 `size` | `string \| number`                         | `'large'`    | -    |
+| prefixCls       | 自定义前缀类名                                                  | `string`                                   | -            | -    |
+| rootClass       | 根类名，并入根节点 `class`                                      | `string`                                   | -            | -    |
+| classes         | 语义化 DOM 区域类名，见[语义化 DOM](#semantic-dom)              | `SystemUserPanelClasses`                   | -            | -    |
+| styles          | 语义化 DOM 区域样式，见[语义化 DOM](#semantic-dom)              | `SystemUserPanelStyles`                    | -            | -    |
 
 ### 事件 {#events}
 
-| 事件 | 说明 | 类型 | 版本 |
-| --- | --- | --- | --- |
-| selected | 点击某个联系人时抛出，无论该联系人是否被选中 | `(body: PlatformUser) => void` | - |
-| update:value | 已选集合变化（仅本组件写入触发） | `(value: SystemUserContactItem[]) => void` | - |
+| 事件         | 说明                                         | 类型                                       | 版本 |
+|--------------|----------------------------------------------|--------------------------------------------|------|
+| selected     | 点击某个联系人时抛出，无论该联系人是否被选中 | `(body: PlatformUser) => void`             | -    |
+| update:value | 已选集合变化（仅本组件写入触发）             | `(value: SystemUserContactItem[]) => void` | -    |
 
 注意：属性 `selected` 与事件 `selected` 同名不同义——前者是"是否可多选"开关，后者是点击事件。
 
@@ -66,13 +66,13 @@ const value = ref<SystemUserContactItem[]>([])
 
 ### SystemUserContactItem {#systemusercontactitem}
 
-| 参数 | 说明 | 类型 | 默认值 | 版本 |
-| --- | --- | --- | --- | --- |
-| key | 唯一标识，同时是选中/去重的身份 | `string` | - | - |
-| label | 展示名 | `string` | - | - |
-| data | 用户数据 | `PlatformUser` | - | - |
-| disabled | 是否禁用 | `boolean` | - | - |
-| group | 分组名，`groupable` 依据它分栏 | `string` | - | - |
+| 参数     | 说明                            | 类型           | 默认值 | 版本 |
+|----------|---------------------------------|----------------|--------|------|
+| key      | 唯一标识，同时是选中/去重的身份 | `string`       | -      | -    |
+| label    | 展示名                          | `string`       | -      | -    |
+| data     | 用户数据                        | `PlatformUser` | -      | -    |
+| disabled | 是否禁用                        | `boolean`      | -      | -    |
+| group    | 分组名，`groupable` 依据它分栏  | `string`       | -      | -    |
 
 索引签名 `[key: string]: unknown` 用于结构上兼容 `@antdv-next/x` 的 `ConversationItemType`。
 
@@ -80,16 +80,16 @@ const value = ref<SystemUserContactItem[]>([])
 
 类型：`SystemUserPanelClasses` / `SystemUserPanelStyles`，区域一一对应。
 
-| 区域 | 说明 |
-| --- | --- |
-| root | 最外层 `Flex`；`prefixCls` / `hashId` / `cssVarCls` / `rootClass` / `class` / `style` 及 rest attrs 都落这里 |
-| list | 左列容器；有右栏时带 `-list-split`（宽 30%），无右栏时带 `-list-full`（宽 100%） |
-| search | 搜索框容器；`Input` 本体未设区域，只能经此容器间接控制 |
-| conversations | 列表本体，值为 `Conversations` 的原生语义对象（`root` / `creation` / `group` / `item`）；`item` 上固定注入 `-item`，与宿主合并 |
-| selectedPanel | 右侧已选面板容器，仅 `selected` 且未 `hideSelectPanel` 时渲染 |
-| selectedDivider | 已选面板标题 `Divider`，值为 Divider 原生 `classes` / `styles` 对象 |
-| selectedItem | 单个已选成员项 |
-| empty | 空态容器；一个区域覆盖左列空态与已选面板空态两处 |
+| 区域            | 说明                                                                                                                           |
+|-----------------|--------------------------------------------------------------------------------------------------------------------------------|
+| root            | 最外层 `Flex`；`prefixCls` / `hashId` / `cssVarCls` / `rootClass` / `class` / `style` 及 rest attrs 都落这里                   |
+| list            | 左列容器；有右栏时带 `-list-split`（宽 30%），无右栏时带 `-list-full`（宽 100%）                                               |
+| search          | 搜索框容器；`Input` 本体未设区域，只能经此容器间接控制                                                                         |
+| conversations   | 列表本体，值为 `Conversations` 的原生语义对象（`root` / `creation` / `group` / `item`）；`item` 上固定注入 `-item`，与宿主合并 |
+| selectedPanel   | 右侧已选面板容器，仅 `selected` 且未 `hideSelectPanel` 时渲染                                                                  |
+| selectedDivider | 已选面板标题 `Divider`，值为 Divider 原生 `classes` / `styles` 对象                                                            |
+| selectedItem    | 单个已选成员项                                                                                                                 |
+| empty           | 空态容器；一个区域覆盖左列空态与已选面板空态两处                                                                               |
 
 无落点清单：搜索图标（`-search-icon`）、列表项标题文本（`-label`）只有内部类，不提供区域 key。
 

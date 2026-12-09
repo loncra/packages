@@ -1,199 +1,134 @@
-import {computed, reactive, ref, type Ref} from 'vue'
-import {getEnumValue, type IdValueMetadata} from '@loncra/client/commons'
+import {computed, ref, type Ref} from 'vue'
 import {
-  AGENT_WORKSPACE_TYPE_VALUE,
-  AI_SERVER_EXECUTION_CHANNEL,
-  AI_SERVER_PLUGIN_INSTALL_USER_SCOPE,
-  AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE,
-  type ExecutionChannel,
-  type PluginInstallGroup,
-  type UserPluginRequestBody,
-  type UserPluginInstallResult,
+    AGENT_WORKSPACE_TYPE_VALUE,
+    AI_SERVER_PLUGIN_INSTALL_SCOPE,
+    type ExecutionChannel,
+    type PluginPackageMetadata,
+    type UserPluginInstallMetadata,
+    type UserPluginInstallResponseBody,
+    type UserPluginRequestBody,
+    type WorkspacePluginInstallEntity,
 } from '@loncra/client/ai'
-import type {AgentConversationRecord} from '../../conversation'
-import type {PluginCardRecord} from '../types'
-import {
-  groupInstallsByPackageId,
-  hasInstallForScope,
-  releaseVersionOf,
-  scopeGroup,
-} from '../installGroupKinds'
-
-function workspaceScopeOf(
-  row: UserPluginInstallResult | undefined,
-  specified: UserPluginInstallResult[],
-): number {
-  if (row != null) {
-    return getEnumValue(row.workspaceScope) === AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
-      ? AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
-      : AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
-  }
-  return specified.length > 0
-    ? AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.SPECIFIED
-    : AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL
-}
-
-export function workspaceRecordsOf(records: AgentConversationRecord[], ownership: number): AgentConversationRecord[] {
-  return records
-    .filter((item) => item.id != null && AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(item.type)))
-    .filter((item) => (getEnumValue(item.ownership) ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER) === ownership)
-}
-
-function channelOfWorkspace(workspaces: Ref<AgentConversationRecord[]>, id: string): ExecutionChannel {
-  const kind = getEnumValue(workspaces.value.find((item) => item.id === id)?.metadata?.kind)
-  return kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT
-    ? AI_SERVER_EXECUTION_CHANNEL.CLIENT
-    : AI_SERVER_EXECUTION_CHANNEL.CLOUD
-}
-
-function workspaceEntryOf(options: {
-  installForm: UserPluginRequestBody
-  workspaces: Ref<AgentConversationRecord[]>
-  group: PluginInstallGroup | undefined
-  installPackage: PluginCardRecord | undefined
-  id: string
-}): IdValueMetadata<string, ExecutionChannel> {
-  const {installForm, workspaces, group, installPackage, id} = options
-  const scoped = group == null ? undefined : scopeGroup(group, installForm.scope ?? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
-  const installRow = scoped?.workspaces.find((item) => String(item.workspace?.id) === id)
-  const releaseVersion = (installRow != null ? releaseVersionOf(installRow) : undefined) ?? installPackage?.latestVersion
-  return {id, value: channelOfWorkspace(workspaces, id), metadata: releaseVersion == null ? undefined : {releaseVersion}}
-}
+import {type AgentConversationRecord, workspaceKind} from '../../conversation'
+import {PLUGIN_INSTALL_MODAL_VARIANT_VALUE} from "../constants.ts";
+import type {PluginModalCtx} from "../types.ts";
+import {getEnumValue, type IdNameValueMetadata, isEnumValue, YES_OR_NO_TYPE} from "@loncra/client";
 
 export function usePluginInstallForm(options: {
-  targetType: string
-  installs: Ref<UserPluginInstallResult[]>
-  workspaces: Ref<AgentConversationRecord[]>
+    pluginType: string
+    userInstalls: Ref<UserPluginInstallResponseBody[]>
+    workspaces: Ref<AgentConversationRecord[]>
+    constructInstallFormData?: (installForm: UserPluginRequestBody, record: PluginPackageMetadata) => void
 }) {
-  const {targetType, installs, workspaces} = options
-  const installOpen = ref(false)
-  const installPackage = ref<PluginCardRecord>()
-  // 组数据按 packageId 从最新 installs 派生，宿主刷新后弹窗数据自动回流（不存快照）
-  const installGroup = computed<PluginInstallGroup | undefined>(() => {
-    if (installPackage.value?.id == null) {
-      return undefined
+    const {userInstalls, pluginType, constructInstallFormData, workspaces} = options
+    const modalCtx = ref<PluginModalCtx>(createModalCtx(''))
+
+    const mergeWorkspaces = computed<IdNameValueMetadata<ExecutionChannel>[]>(() => {
+        const userWorkspaceInstalls = userInstalls.value
+            .filter(install => isEnumValue(install.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED))
+            .flatMap(s => (s.install as WorkspacePluginInstallEntity).workspaces ?? [])
+
+        const result:IdNameValueMetadata<ExecutionChannel>[] = workspaces.value
+            .filter(workspace => AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(workspace.type)))
+            .map(workspace => ({
+                id:workspace.id as string,
+                value:workspaceKind(workspace),
+                ownership: workspace.ownership,
+                name:workspace.name ?? '',
+                tone:workspace.tone,
+            }))
+        for (const idNameValue of result) {
+            const userInstall = userWorkspaceInstalls.find(uw => uw.id === idNameValue.id && getEnumValue(uw.value) === getEnumValue(idNameValue.value))
+            if (!userInstall) {
+                continue
+            }
+            idNameValue.status = userInstall.status
+            idNameValue.enabled = userInstall.enabled
+            idNameValue.exception = userInstall.exception
+            idNameValue.metadata = userInstall.metadata || {}
+        }
+        return result
+    })
+
+    const showAction = function(form:UserPluginRequestBody) {
+
+        return modalCtx.value.variant === PLUGIN_INSTALL_MODAL_VARIANT_VALUE.MANAGE &&
+            userInstalls.value.some((body) =>
+                body.pluginPackage?.id === form.packageId
+                    && getEnumValue(body.install.ownership) === getEnumValue(form.ownership)
+                    && getEnumValue(body.install.scope) === getEnumValue(form.scope),
+            )
     }
-    const group = groupInstallsByPackageId(installs.value, targetType).get(installPackage.value.id)
-    if (group == null || ownershipLocked.value == null) {
-      return group
+
+    function createModalCtx(title?: string) {
+        return {
+            title: title || '',
+            open: false,
+            forms: [],
+            variant: PLUGIN_INSTALL_MODAL_VARIANT_VALUE.MANAGE
+        }
     }
-    // 锁定归属的新装只看目标 scope：无安装记录即视为未安装（走表单形态）
-    const scoped = scopeGroup(group, ownershipLocked.value)
-    return scoped?.userAll != null || scoped?.enterprise != null || (scoped?.workspaces?.length ?? 0) > 0
-        ? scoped
-        : undefined
-  })
-  const ownershipLocked = ref<number>()
-  const installForm = reactive<UserPluginRequestBody>({
-    targetType,
-    packageId: 0,
-    scope: AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER,
-    workspaceScope: AI_SERVER_PLUGIN_INSTALL_WORKSPACE_SCOPE.ALL,
-    workspaces: [],
-    metadata: {},
-  })
 
-  function constructMetadata(
-    row: UserPluginInstallResult | undefined,
-    specified: UserPluginInstallResult[],
-  ): Record<string, unknown> {
-    const metadataRow = row ?? specified[0]
-    const metadata = {...(metadataRow?.metadata as Record<string, unknown> | undefined) ?? {}}
-    const latestVersion = installPackage.value?.latestVersion
-    if (row == null && latestVersion != null) {
-      metadata.releaseVersion = latestVersion
+    function onInstall(record: PluginPackageMetadata, ownership?: number): void {
+        modalCtx.value = createModalCtx()
+        const form = constructInstallForm(record.id as number, ownership)
+        constructInstallFormData?.(form, record)
+        modalCtx.value.forms.push(form)
+        modalCtx.value.open = true
+        modalCtx.value.variant = PLUGIN_INSTALL_MODAL_VARIANT_VALUE.INSTALL
+        modalCtx.value.title = record.name
     }
-    return metadata
-  }
 
-  function constructWorkspaces(specified: UserPluginInstallResult[]): IdValueMetadata<string, ExecutionChannel>[] {
-    const latestVersion = installPackage.value?.latestVersion
-    return specified
-      .filter((item) => item.workspace?.id != null)
-      .map((item) => {
-        const id = String(item.workspace!.id)
-        const releaseVersion = releaseVersionOf(item) ?? latestVersion
-        return {id, value: channelOfWorkspace(workspaces, id), metadata: releaseVersion == null ? undefined : {releaseVersion}}
-      })
-  }
-
-  function constructForm(group: PluginInstallGroup | undefined, ownership: number): void {
-    const scoped = group == null ? undefined : scopeGroup(group, ownership)
-    const row = scoped?.userAll ?? scoped?.enterprise
-    const specified = scoped?.workspaces ?? []
-
-    installForm.targetType = targetType
-    installForm.packageId = installPackage.value!.id!
-    installForm.scope = ownership
-    installForm.workspaceScope = workspaceScopeOf(row, specified)
-    installForm.workspaces = constructWorkspaces(specified)
-
-    installForm.metadata = constructMetadata(row, specified)
-  }
-
-  function onOwnershipChange(ownership: number): void {
-    constructForm(installGroup.value, ownership)
-  }
-
-  function onInstall(record: PluginCardRecord): void {
-    if (record.id == null) {
-      return
+    function constructInstallForm(
+        packageId: number,
+        ownership?: number,
+    ): UserPluginRequestBody {
+        return {
+            status: -1,
+            type: pluginType,
+            packageId,
+            ownership,
+            enabled: YES_OR_NO_TYPE.YES,
+            scope: AI_SERVER_PLUGIN_INSTALL_SCOPE.ALL,
+            workspaces: [],
+            metadata: {}
+        }
     }
-    installPackage.value = record
-    ownershipLocked.value = undefined
-    constructForm(undefined, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
-    installOpen.value = true
-  }
 
-  function onInstallOwnership(record: PluginCardRecord, ownership: number): void {
-    if (record.id == null) {
-      return
-    }
-    installPackage.value = record
-    ownershipLocked.value = ownership
-    constructForm(undefined, ownership)
-    installOpen.value = true
-  }
+    function onManage(record: PluginPackageMetadata) {
+        modalCtx.value = createModalCtx()
+        const installs: UserPluginInstallResponseBody[] = userInstalls.value.filter(s => s.pluginPackage?.id === record.id)
+        for (const i of installs) {
+            const form:UserPluginRequestBody = constructInstallForm(record.id as number, getEnumValue(i.install.ownership))
+            form.scope = i.install.scope
+            if (isEnumValue(i.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.ALL)) {
+                const target = i.install as UserPluginInstallMetadata
+                form.enabled = target.enabled || YES_OR_NO_TYPE.YES
+                form.metadata =  {...target.metadata || {}}
+                form.status = target.status
+                form.exception = target.exception
+            } else if (isEnumValue(i.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
+                const target = i.install as WorkspacePluginInstallEntity
+                form.workspaces = (target.workspaces ?? []).map((workspace) => ({
+                    ...workspace,
+                    metadata: {...workspace.metadata},
+                }))
+            }
 
-  function onManage(record: PluginCardRecord): void {
-    installPackage.value = record
-    const group = installGroup.value
-    if (group == null) {
-      return
-    }
-    ownershipLocked.value = undefined
-    constructForm(
-      group,
-      hasInstallForScope(group, AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER)
-        ? AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.USER
-        : AI_SERVER_PLUGIN_INSTALL_USER_SCOPE.ENTERPRISE,
-    )
-    installOpen.value = true
-  }
+            constructInstallFormData?.(form, record)
+            modalCtx.value.forms.push(form)
+        }
 
-  function toggleWorkspace(id: string, checked: boolean): void {
-    const index = installForm.workspaces!.findIndex((item) => item.id === id)
-    if (checked && index < 0) {
-      installForm.workspaces!.push(
-        workspaceEntryOf({installForm, workspaces, group: installGroup.value, installPackage: installPackage.value, id}),
-      )
-      return
+        modalCtx.value.open = true
+        modalCtx.value.title = record.name
+        modalCtx.value.variant = PLUGIN_INSTALL_MODAL_VARIANT_VALUE.MANAGE
     }
-    if (!checked && index >= 0) {
-      installForm.workspaces!.splice(index, 1)
-    }
-  }
 
-  return {
-    installOpen,
-    installPackage,
-    installGroup,
-    ownershipLocked,
-    installForm,
-    onInstall,
-    onInstallOwnership,
-    onOwnershipChange,
-    onManage,
-    toggleWorkspace,
-  }
+    return {
+        modalCtx,
+        mergeWorkspaces,
+        showAction,
+        onManage,
+        onInstall
+    }
 }

@@ -9,7 +9,7 @@ import type {AgentSenderExpose} from './sender/types.ts'
 import type {useAgentHistory} from './history/useAgentHistory'
 import {useFallbackTimeText} from '../_util/useTimeText'
 
-function nodeKey(item: {key?: string; id?: string}): string {
+function nodeKey(item: { key?: string; id?: string }): string {
     return String(item.key ?? item.id ?? '')
 }
 
@@ -87,7 +87,8 @@ export function useAgentChatSessions(options: {
         onOpenPluginMarket: () => {
             pane.value = 'hub'
         },
-        afterLoad: () => {},
+        afterLoad: () => {
+        },
     }
     if (options.conversationHost) {
         Object.assign(host, options.conversationHost)

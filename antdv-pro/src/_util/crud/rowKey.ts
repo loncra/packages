@@ -8,11 +8,11 @@ import {SYSTEM_CONSTANT} from '@loncra/client/commons'
  * 两边共用这一份规则，别各自写死 `id`。
  */
 export function resolveRowKey<TEntity extends object>(
-  rowKey: TableProps['rowKey'] | undefined,
-  record: TEntity,
+    rowKey: TableProps['rowKey'] | undefined,
+    record: TEntity,
 ): unknown {
-  if (typeof rowKey === 'function') {
-    return rowKey(record)
-  }
-  return (record as Record<string, unknown>)[rowKey ?? SYSTEM_CONSTANT.ID_NAME]
+    if (typeof rowKey === 'function') {
+        return rowKey(record)
+    }
+    return (record as Record<string, unknown>)[rowKey ?? SYSTEM_CONSTANT.ID_NAME]
 }

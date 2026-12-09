@@ -1,5 +1,5 @@
-import {Keyframes} from '@antdv-next/cssinjs'
 import type {CSSObject} from '@antdv-next/cssinjs'
+import {Keyframes} from '@antdv-next/cssinjs'
 import type {LoncraStyleToken} from './factory'
 
 export const SPIN_KEYFRAMES = new Keyframes('loncra-spin', {
@@ -53,3 +53,22 @@ export function genScrollAreaStyle(
     }
 }
 
+export function genToneColorStyle(token: LoncraStyleToken): CSSObject {
+    const {colorPrimary, colorSuccess, colorWarning, colorError, colorTextSecondary} = token
+    return {
+        '&-primary': {color: colorPrimary},
+        '&-success': {color: colorSuccess},
+        '&-warning': {color: colorWarning},
+        '&-error': {color: colorError},
+        '&-secondary': {color: colorTextSecondary},
+    }
+}
+
+export function genEmptyAreaStyle(): CSSObject {
+    return {
+        display: 'flex',
+        width: '100%',
+        height: '100%',
+        minHeight: 0,
+    }
+}

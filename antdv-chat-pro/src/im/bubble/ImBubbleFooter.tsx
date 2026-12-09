@@ -10,85 +10,85 @@ import {useImMessageActions} from './useImMessageActions.ts'
 import useStyle, {IM_BUBBLE_PREFIX} from './style/index.ts'
 
 const ImBubbleFooter = defineComponent({
-  name: 'LImBubbleFooter',
-  props: {
-    undo: {
-      type: [Number, Object] as PropType<number | NameValueEnumMetadata<number>>,
-      default: undefined,
+    name: 'LImBubbleFooter',
+    props: {
+        undo: {
+            type: [Number, Object] as PropType<number | NameValueEnumMetadata<number>>,
+            default: undefined,
+        },
+        role: {type: String, required: true},
+        undoableTime: {type: Number, default: undefined},
+        messageId: {type: Number, required: true},
+        onReference: {type: Function as PropType<() => void>, required: true},
     },
-    role: {type: String, required: true},
-    undoableTime: {type: Number, default: undefined},
-    messageId: {type: Number, required: true},
-    onReference: {type: Function as PropType<() => void>, required: true},
-  },
-  setup(props, {slots}) {
-    const locale = useLocale('ImBubble')
-    const {confirmUndo} = useImMessageActions()
-    const config = useConfig()
-    const prefixCls = computed(() => config.value.getPrefixCls('im-bubble', IM_BUBBLE_PREFIX))
-    const [hashId, cssVarCls] = useStyle(prefixCls)
-    const left = ref(0)
+    setup(props, {slots}) {
+        const locale = useLocale('ImBubble')
+        const {confirmUndo} = useImMessageActions()
+        const config = useConfig()
+        const prefixCls = computed(() => config.value.getPrefixCls('im-bubble', IM_BUBBLE_PREFIX))
+        const [hashId, cssVarCls] = useStyle(prefixCls)
+        const left = ref(0)
 
-    const showReference = computed(() => isEnumValue(props.undo, YES_OR_NO_TYPE.NO))
-    const showUndo = computed(() =>
-      showReference.value
-      && props.role === CHAT_BUBBLE_TYPE.USER
-      && props.undoableTime != null
-      && left.value > 0,
-    )
+        const showReference = computed(() => isEnumValue(props.undo, YES_OR_NO_TYPE.NO))
+        const showUndo = computed(() =>
+            showReference.value
+            && props.role === CHAT_BUBBLE_TYPE.USER
+            && props.undoableTime != null
+            && left.value > 0,
+        )
 
-    function refreshLeft() {
-      const until = props.undoableTime
-      left.value = until == null ? 0 : Math.max(0, until - Date.now())
-    }
+        function refreshLeft() {
+            const until = props.undoableTime
+            left.value = until == null ? 0 : Math.max(0, until - Date.now())
+        }
 
-    onMounted(() => {
-      refreshLeft()
-      const timer = window.setInterval(refreshLeft, 200)
-      onUnmounted(() => window.clearInterval(timer))
-    })
+        onMounted(() => {
+            refreshLeft()
+            const timer = window.setInterval(refreshLeft, 200)
+            onUnmounted(() => window.clearInterval(timer))
+        })
 
-    return () => {
-      const leading = slots.default?.()
-      if (!showReference.value && !leading) {
-        return null
-      }
-      return (
-        <span class={classNames(prefixCls.value, hashId.value, cssVarCls.value)}>
+        return () => {
+            const leading = slots.default?.()
+            if (!showReference.value && !leading) {
+                return null
+            }
+            return (
+                <span class={classNames(prefixCls.value, hashId.value, cssVarCls.value)}>
           <Space class={`${prefixCls.value}-footer`}>
             {leading}
-            {showReference.value
-              ? (
-                <Button
-                  size="small"
-                  variant="outlined"
-                  onClick={() => props.onReference()}
-                  v-slots={{icon: () => <MessageOutlined />}}
-                >
-                  {locale.value.reference}
-                </Button>
-              )
-              : null}
-            {showUndo.value
-              ? (
-                <Tooltip title={fillLocale(locale.value.undoCountdown, {seconds: Math.ceil(left.value / 1000)})}>
-                  <Button
-                    size="small"
-                    danger
-                    variant="outlined"
-                    onClick={() => confirmUndo(props.messageId)}
-                    v-slots={{icon: () => <UndoOutlined />}}
-                  >
-                    {locale.value.undo}
-                  </Button>
-                </Tooltip>
-              )
-              : null}
+              {showReference.value
+                  ? (
+                      <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => props.onReference()}
+                          v-slots={{icon: () => <MessageOutlined/>}}
+                      >
+                          {locale.value.reference}
+                      </Button>
+                  )
+                  : null}
+              {showUndo.value
+                  ? (
+                      <Tooltip title={fillLocale(locale.value.undoCountdown, {seconds: Math.ceil(left.value / 1000)})}>
+                          <Button
+                              size="small"
+                              danger
+                              variant="outlined"
+                              onClick={() => confirmUndo(props.messageId)}
+                              v-slots={{icon: () => <UndoOutlined/>}}
+                          >
+                              {locale.value.undo}
+                          </Button>
+                      </Tooltip>
+                  )
+                  : null}
           </Space>
         </span>
-      )
-    }
-  },
+            )
+        }
+    },
 })
 
 export default ImBubbleFooter

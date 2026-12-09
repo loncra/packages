@@ -1,22 +1,8 @@
-import {computed, defineComponent, type PropType, ref} from 'vue'
-import {Tag} from 'antdv-next'
-import {getEnumValue, type IdValueMetadata, type TotalPage,} from '@loncra/client/commons'
-import {
-    type McpPackageEntity,
-    type PluginInstallGroup,
-    type SkillPackageEntity,
-    type UserPluginInstallResult,
-    type UserPluginMetadata,
-} from '@loncra/client/ai'
-import type {AgentConversationRecord} from '../../conversation'
-import PluginCard from '../card/PluginCard'
-import {
-    groupInstallsByPackageId,
-    INSTALL_SCOPE_TAG_META,
-    installScopeTagTypeOf,
-} from '../installGroupKinds'
-import MarketTabs from './MarketTabs'
-import type {Self} from '../../types.ts'
+import {defineComponent, type PropType} from 'vue'
+import {type IdValueMetadata, type TotalPage,} from '@loncra/client/commons'
+import {type UserPluginInstallMetadata, type UserPluginInstallResponseBody,} from '@loncra/client/ai'
+import type {AgentConversationRecord} from '../conversation'
+import type {Self} from '../types.ts'
 
 function toPage<T>(elements: T[]): TotalPage<T> {
     return {
@@ -34,17 +20,17 @@ function toPage<T>(elements: T[]): TotalPage<T> {
 const InstalledPlugins = defineComponent({
     name: 'LAgentHubInstalledPlugins',
     props: {
-        installs: {type: Array as PropType<UserPluginInstallResult[]>, default: () => []},
+        installs: {type: Array as PropType<UserPluginInstallResponseBody[]>, default: () => []},
         self: {type: Object as PropType<Self>, default: undefined},
         workspaces: {type: Array as PropType<AgentConversationRecord[]>, default: () => []},
         pluginTypes: {type: Array as PropType<IdValueMetadata<string, string>[]>, default: () => []}
     },
     emits: {
-        installed: (_result: UserPluginInstallResult) => true,
-        uninstalled: (_event: UserPluginMetadata) => true,
+        installed: (_result: UserPluginInstallResponseBody) => true,
+        uninstalled: (_event: UserPluginInstallMetadata) => true,
     },
     setup(props, {emit}) {
-        const activeKey = ref<string>()
+        /*const activeKey = ref<string>()
         if (props.pluginTypes.length > 0) {
             activeKey.value = props.pluginTypes.at(0)?.id
         }
@@ -101,7 +87,7 @@ const InstalledPlugins = defineComponent({
                         : null,
                 }}
             />
-        )
+        )*/
     },
 })
 

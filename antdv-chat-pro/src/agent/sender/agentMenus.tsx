@@ -11,7 +11,7 @@ export interface CatalogMenuOptions {
 }
 
 interface CatalogDisabledMetadata {
-    disabled?: {statusName?: string; exception?: string}
+    disabled?: { statusName?: string; exception?: string }
 }
 
 function disabledLabel(item: InstructionItem, key: string, options: CatalogMenuOptions | undefined) {
@@ -37,7 +37,7 @@ function disabledLabel(item: InstructionItem, key: string, options: CatalogMenuO
     )
 }
 
-type CatalogGroup = {label: string; icon: Component; children: MenuItemType[]}
+type CatalogGroup = { label: string; icon: Component; children: MenuItemType[] }
 
 function upsertCatalogGroup(groups: Map<string, CatalogGroup>, item: InstructionItem): CatalogGroup | undefined {
     const group = String(item.metadata?.group ?? '')
@@ -86,7 +86,7 @@ export function toCatalogMenuItems(items: InstructionItem[], options?: CatalogMe
 }
 
 export function toModelMenuItems(rows: ModelSettingEntity[], iconFontRender: IconFontRenderFn): MenuItemType[] {
-    const groups = new Map<string, {label: string; icon?: string; children: MenuItemType[]}>()
+    const groups = new Map<string, { label: string; icon?: string; children: MenuItemType[] }>()
     for (const item of rows) {
         const group = upsertModelGroup(groups, item)
         const icon = item.icon
@@ -105,7 +105,7 @@ export function toModelMenuItems(rows: ModelSettingEntity[], iconFontRender: Ico
 }
 
 function upsertModelGroup(
-    groups: Map<string, {label: string; icon?: string; children: MenuItemType[]}>,
+    groups: Map<string, { label: string; icon?: string; children: MenuItemType[] }>,
     item: ModelSettingEntity,
 ) {
     const code = item.manufacturer?.code || 'unknown'

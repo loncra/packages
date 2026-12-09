@@ -13,32 +13,32 @@ import {callParticipantBadgeStatus} from './callBadge.ts'
 import ImCallActions from './ImCallActions.tsx'
 
 const ImCallBlock = defineComponent({
-  name: 'LImCallBlock',
-  props: {
-    block: {type: Object as PropType<CallBlock>, required: true},
-    host: {type: Object as PropType<ImHost>, required: true},
-  },
-  setup(props) {
-    return () => {
-      const block = props.block
-      const TypeIcon = isEnumValue(block.value, MESSAGE_SERVER_CHAT_CALL_TYPE.VIDEO)
-        ? VideoCameraOutlined
-        : AudioOutlined
-      const incoming = isEnumValue(block.status, MESSAGE_SERVER_USER_CHAT_CALL_PARTICIPANT_STATUS.INITIATING)
-        && block.caller !== props.host.self.systemName
-        && isEnumValue(block.scene, MESSAGE_SERVER_CHAT_CALL_SCENE.PRIVATE)
-      return (
-        <Space>
-          <Space align="center">
-            <Badge status={callParticipantBadgeStatus(block.status)} />
-            <TypeIcon />
-            <span>{getEnumName(block.status)}</span>
-          </Space>
-          {incoming ? <ImCallActions callId={block.userChatCallId} /> : null}
-        </Space>
-      )
-    }
-  },
+    name: 'LImCallBlock',
+    props: {
+        block: {type: Object as PropType<CallBlock>, required: true},
+        host: {type: Object as PropType<ImHost>, required: true},
+    },
+    setup(props) {
+        return () => {
+            const block = props.block
+            const TypeIcon = isEnumValue(block.value, MESSAGE_SERVER_CHAT_CALL_TYPE.VIDEO)
+                ? VideoCameraOutlined
+                : AudioOutlined
+            const incoming = isEnumValue(block.status, MESSAGE_SERVER_USER_CHAT_CALL_PARTICIPANT_STATUS.INITIATING)
+                && block.caller !== props.host.self.systemName
+                && isEnumValue(block.scene, MESSAGE_SERVER_CHAT_CALL_SCENE.PRIVATE)
+            return (
+                <Space>
+                    <Space align="center">
+                        <Badge status={callParticipantBadgeStatus(block.status)}/>
+                        <TypeIcon/>
+                        <span>{getEnumName(block.status)}</span>
+                    </Space>
+                    {incoming ? <ImCallActions callId={block.userChatCallId}/> : null}
+                </Space>
+            )
+        }
+    },
 })
 
 export default ImCallBlock

@@ -18,52 +18,52 @@ export type DateLike = string | number | Date | Dayjs | null | undefined
  * ```
  */
 export function dayjsFormat(value: DateLike, format: string): string {
-  // 如果值为空，返回空字符串
-  if (!value || value === '') {
-    return ''
-  }
+    // 如果值为空，返回空字符串
+    if (!value || value === '') {
+        return ''
+    }
 
-  // 如果已经是 dayjs 对象，直接格式化
-  if (dayjs.isDayjs(value)) {
-    return value.format(format)
-  }
+    // 如果已经是 dayjs 对象，直接格式化
+    if (dayjs.isDayjs(value)) {
+        return value.format(format)
+    }
 
-  // 否则转换为 dayjs 对象后格式化
-  return dayjs(value).format(format)
+    // 否则转换为 dayjs 对象后格式化
+    return dayjs(value).format(format)
 }
 
 /** 日期选择器用：把早于 `targetTime` 的日期禁掉（按天比较，无效值不限制） */
 export function disableDate(current: Dayjs, targetTime: Dayjs) {
-  const show = targetTime
-  if (show == null) return false
-  const showTime = dayjs(show)
-  if (!showTime.isValid()) return false
-  return current.isBefore(showTime, 'day')
+    const show = targetTime
+    if (show == null) return false
+    const showTime = dayjs(show)
+    if (!showTime.isValid()) return false
+    return current.isBefore(showTime, 'day')
 }
 
 /** 时间选择器用：与 `targetTime` 同一天时，把早于它的时/分/秒禁掉 */
 export function disableTime(current: Dayjs | null, targetTime: Dayjs) {
-  const show = targetTime
-  if (show == null || current == null) return {}
-  const showTime = dayjs(show)
-  if (!showTime.isValid() || !current.isSame(showTime, 'day')) {
-    return {}
-  }
-  const h = showTime.hour()
-  const m = showTime.minute()
-  const s = showTime.second()
-  const before = (end: number) => Array.from({length: end}, (_, i) => i)
-  return {
-    disabledHours: () => before(h),
-    disabledMinutes: (hour: number) => {
-      if (hour < h) return before(60)
-      if (hour > h) return []
-      return before(m)
-    },
-    disabledSeconds: (hour: number, minute: number) => {
-      if (hour < h || minute < m) return before(60)
-      if (hour > h || minute > m) return []
-      return before(s)
-    },
-  }
+    const show = targetTime
+    if (show == null || current == null) return {}
+    const showTime = dayjs(show)
+    if (!showTime.isValid() || !current.isSame(showTime, 'day')) {
+        return {}
+    }
+    const h = showTime.hour()
+    const m = showTime.minute()
+    const s = showTime.second()
+    const before = (end: number) => Array.from({length: end}, (_, i) => i)
+    return {
+        disabledHours: () => before(h),
+        disabledMinutes: (hour: number) => {
+            if (hour < h) return before(60)
+            if (hour > h) return []
+            return before(m)
+        },
+        disabledSeconds: (hour: number, minute: number) => {
+            if (hour < h || minute < m) return before(60)
+            if (hour > h || minute > m) return []
+            return before(s)
+        },
+    }
 }
