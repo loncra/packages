@@ -10,17 +10,17 @@ import {
     type UserPluginRequestBody,
     type UserUpdatePolicyPluginInstallMetadata,
 } from '@loncra/client/ai'
-import {VersionSelect} from '@loncra/antdv'
 import {useLocale} from '../../../../_util/useLocale.ts'
 import PluginCard from '../../card/PluginCard.tsx'
 import type {AgentConversationRecord} from '../../../conversation'
 import type {PluginAfterScopeSlotCtx, PluginWorkspaceExtraSlotCtx} from '../../types.ts'
-import {ensureReleases, releaseOptionsOf} from '../useSkillReleases.ts'
+import {ensureReleases} from '../useSkillReleases.ts'
 import MarketTabs, {type MarketTabItem} from '../MarketTabs.tsx'
 import {useAgentHubPluginMarket} from '../useAgentHubPluginMarket.ts'
 import SkillReleaseChangeLogPanel from './change-log/SkillReleaseChangeLogPanel.tsx'
 import type {Self} from '../../../types.ts'
 import {isEnumValue} from "@loncra/client";
+import SkillVersionSelect from "./SkillVersionSelect.tsx";
 
 const SkillMarket = defineComponent({
     name: 'LAgentHubSkillMarket',
@@ -50,8 +50,6 @@ const SkillMarket = defineComponent({
         function renderVersionFormItem(
             form: UserPluginRequestBody
         ) {
-            void ensureReleases(form.packageId)
-
             const metadata = form.metadata as UserUpdatePolicyPluginInstallMetadata
             if (!metadata?.releaseVersion) {
                 const record = market.dataSource
@@ -73,10 +71,10 @@ const SkillMarket = defineComponent({
                     wrapperCol={{flex: 'auto'}}
                 >
                     <Flex justify="flex-end">
-                        <VersionSelect
-                            value={metadata!.releaseVersion}
-                            options={releaseOptionsOf(form.packageId)}
-                            onUpdate:value={(version: string) => metadata!.releaseVersion = version}
+                        <SkillVersionSelect
+                            metadata={metadata}
+                            skillId={form.packageId}
+                            onChange={(version: string) => metadata!.releaseVersion = version}
                             onUpgrade={(latest: string) => metadata!.releaseVersion = latest}
                         />
                     </Flex>
@@ -102,7 +100,23 @@ const SkillMarket = defineComponent({
                 entry.metadata = {releaseVersion : record.latestVersion}
             }
             return (
-                <VersionSelect
+                <SkillVersionSelect
+                    metadata={entry?.metadata as UserUpdatePolicyPluginInstallMetadata}
+                    skillId={ctx.form.packageId}
+                    onChange={(version: string) => {
+                        if (!entry) {
+                            return
+                        }
+                        entry.metadata = {...entry.metadata, releaseVersion: version}
+                    }}
+                    onUpgrade={(latest: string) => {
+                        if (!entry) {
+                            return
+                        }
+                        entry.metadata = {...entry.metadata, releaseVersion: latest}
+                    }}
+                />
+                /*<VersionSelect
                     value={(entry?.metadata as UserUpdatePolicyPluginInstallMetadata)?.releaseVersion}
                     options={releaseOptionsOf(ctx.form.packageId)}
                     disabled={!entry}
@@ -118,7 +132,7 @@ const SkillMarket = defineComponent({
                         }
                         entry.metadata = {...entry.metadata, releaseVersion: latest}
                     }}
-                />
+                />*/
             )
         }
 

@@ -1,4 +1,4 @@
-import {computed, defineComponent, type PropType, reactive, ref} from 'vue'
+import {computed, defineComponent, type PropType, reactive} from 'vue'
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
     AiMcpPackageService,
@@ -18,16 +18,15 @@ import type {PluginAfterScopeSlotCtx, PluginFormActiveStatusSlotCtx} from '../..
 import MarketTabs, {type MarketTabItem} from '../MarketTabs.tsx'
 import {useAgentHubPluginMarket} from '../useAgentHubPluginMarket.ts'
 import type {Self} from '../../../types.ts'
-import {type KeyValueRowProp, KeyValueTable} from "@loncra/antdv";
+import {classNames, type KeyValueRowProp, KeyValueTable} from "@loncra/antdv";
 import {useLocale} from "../../../../_util/useLocale.ts";
 import {getEnumValue, type IdValueMetadata, isEnumValue} from "@loncra/client";
 import {findUserInstall, isPluginInstallForm} from "../../installGroupKinds.ts";
-import {executeStatusTag, Form as LForm} from "@loncra/antdv-pro";
-import {Button, Popover, Space} from "antdv-next";
-import {SettingOutlined} from "@antdv-next/icons";
+import {executeStatusTag} from "@loncra/antdv-pro";
+import {Space} from "antdv-next";
 import {useConfig} from "antdv-next/config-provider/context";
 import useStyle, {AGENT_HUB_MARKET_MCP_PREFIX} from './style'
-import {NoStyleItemContextProvider} from "antdv-next/dist/form/context";
+import PopoverAuthConfigButton from "./McpPopoverAuthConfigButton.tsx";
 
 const McpMarket = defineComponent({
     name: 'LAgentHubMcpMarket',
@@ -132,8 +131,11 @@ const McpMarket = defineComponent({
 
         function renderWorkspaceAuthConfig(ctx:PluginFormActiveStatusSlotCtx) {
             const metadata = (ctx.metadata as BasicPluginWorkspaceMetadata).metadata as UserMcpPluginInstallMetadata
-            const rows = metadata.config as KeyValueRowProp[]
-            const hasError = ref(false)
+            //const rows = metadata.config as KeyValueRowProp[]
+            return (
+                <PopoverAuthConfigButton formModel={metadata} />
+            )
+            /*const hasError = ref(false)
 
             function onFieldsChange(_changed: {errors?: unknown[]}[], all: {errors?: unknown[]}[]) {
                 hasError.value = all.some((field) => (field.errors?.length ?? 0) > 0)
@@ -161,7 +163,7 @@ const McpMarket = defineComponent({
                         {locale.value.manage}
                     </Button>
                 </Popover>
-            )
+            )*/
         }
 
         function renderActiveStatus(ctx: PluginFormActiveStatusSlotCtx) {
@@ -234,6 +236,7 @@ const McpMarket = defineComponent({
         }
 
         return () => {
+            const rootClass = classNames(prefixCls.value, hashId.value, cssVarCls.value)
             return (
                 <MarketTabs
                     items={tabItems()}
