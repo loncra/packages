@@ -8,7 +8,8 @@ import {useFormItemTrigger} from '../_util/useFormItemTrigger'
 import {useLocale} from '../_util/context/useLocale'
 import {pickLatest} from './versionSelectKinds'
 import useStyle from './style'
-import type {VersionSelectClasses, VersionSelectStyles} from './types'
+import type {VersionSelectClasses, VersionSelectStyles, VersionSelectVariant} from './types'
+import {DEFAULT_SEPARATOR, VERSION_SELECT_VARIANT} from "./constants.ts";
 
 const VersionSelect = defineComponent({
     name: 'LVersionSelect',
@@ -17,9 +18,11 @@ const VersionSelect = defineComponent({
         value: {type: String},
         options: {type: Array as PropType<SelectProps['options']>, default: () => []},
         disabled: {type: Boolean},
-        separator: {type: String, default: ' → '},
+        separator: {type: String, default: DEFAULT_SEPARATOR},
         prefixCls: {type: String},
         rootClass: {type: String},
+        readOnly:{type:Boolean, default:false},
+        variant:{type:String as PropType<VersionSelectVariant>, default:VERSION_SELECT_VARIANT.DEFAULT},
         classes: {type: Object as PropType<VersionSelectClasses>},
         styles: {type: Object as PropType<VersionSelectStyles>},
     },
@@ -60,14 +63,15 @@ const VersionSelect = defineComponent({
         }
 
         function renderUpgradeButton() {
-            if (!latest.value) {
-                return
+            if (!latest.value || !outdated.value) {
+                return null
             }
             return (
-                <Tooltip title={locale.value.upgrade}>
+                <Tooltip title={locale.value.upgrade + (props.variant !== VERSION_SELECT_VARIANT.DEFAULT ? ` (${latest.value})` : '')}>
                     <Button
                         size="small"
-                        type="primary"
+                        disabled={props.disabled}
+                        //type="primary"
                         onClick={onUpgrade}
                         class={classNames(hashId.value, `${prefixCls.value}-upgrade`, props.classes?.upgrade)}
                         style={props.styles?.upgrade}
@@ -77,56 +81,63 @@ const VersionSelect = defineComponent({
             )
         }
 
+        function renderSelect(reset:Record<string, unknown>) {
+            if (props.readOnly) {
+                return (
+                    <SpaceAddon>
+                        <Typography.Text type="secondary">{props.value || latest.value}</Typography.Text>
+                    </SpaceAddon>
+                )
+            } else {
+                return (
+                    <Select
+                        value={props.value || latest.value}
+                        disabled={props.disabled}
+                        size="small"
+                        classes={props.classes?.select}
+                        options={props.options}
+                        onChange={onChange}
+                        {...reset}
+                    />
+                )
+            }
+        }
+
+        function renderSeparator() {
+            if (props.variant !== VERSION_SELECT_VARIANT.DEFAULT || !outdated.value) {
+                return null
+            }
+            return (
+                <>
+                    <SpaceAddon>{props.separator}</SpaceAddon>
+                    <SpaceAddon>
+                        <Typography.Text
+                            type="warning"
+                            class={classNames(hashId.value, `${prefixCls.value}-latest`, props.classes?.latest)}
+                            style={props.styles?.latest}
+                        >
+                            {latest.value}
+                        </Typography.Text>
+                    </SpaceAddon>
+                </>
+            )
+        }
+
         return () => {
-            /*const {class: attrClass, style: attrStyle, ...rest} = attrs
-            const classes = props.classes ?? {}
-            const styles = props.styles ?? {}
-            const scope = classNames(prefixCls.value, hashId.value, cssVarCls.value, props.rootClass)
-            const rootClass = classNames(scope, classes.root, attrClass)
-            const rootStyle = styles.root ? ([styles.root, attrStyle] as never) : (attrStyle as never)
-            const prefix = prefixCls.value*/
-            const {class: attrClass, style: attrStyle, ...rest} = attrs
+
+            const {class: attrClass, style: attrStyle, ...reset} = attrs
             const rootClass = classNames(prefixCls.value, hashId.value, cssVarCls.value, props.rootClass, attrClass)
             return (
-                <Badge dot={outdated.value} class={rootClass} style={attrStyle} {...rest}>
-                    <SpaceCompact>
-                        <Select
-                            value={props.value || latest.value}
-                            disabled={props.disabled}
-                            size="small"
-                            /*class={attrClass}
-                            style={attrStyle}*/
-                            classes={props.classes?.select}
-                            options={props.options}
-                            onChange={onChange}
-                            {...rest}
-                        />
-                        {outdated.value ? (
-                            <>
-                                <SpaceAddon>{props.separator}</SpaceAddon>
-                                <SpaceAddon>
-                                    <Typography.Text
-                                        type="warning"
-                                        class={classNames(hashId.value, `${prefixCls.value}-latest`, props.classes?.latest)}
-                                        style={props.styles?.latest}
-                                    >
-                                        {latest.value}
-                                    </Typography.Text>
-                                </SpaceAddon>
+                <Badge dot={outdated.value} class={rootClass} style={attrStyle} {...reset}>
+                    {
+                        props.variant === VERSION_SELECT_VARIANT.DEFAULT ?
+                            <SpaceCompact>
+                                {renderSelect(reset)}
+                                {renderSeparator()}
                                 {renderUpgradeButton()}
-                                {/*<Tooltip title={locale.value.upgrade}>
-                                    <Button
-                                        size="small"
-                                        type="primary"
-                                        onClick={onUpgrade}
-                                        class={classNames(hashId.value, `${prefix}-upgrade`, classes.upgrade)}
-                                        style={styles.upgrade}
-                                        v-slots={{icon: () => <ArrowUpOutlined/>}}
-                                    />
-                                </Tooltip>*/}
-                            </>
-                        ) : null}
-                    </SpaceCompact>
+                            </SpaceCompact>
+                            : renderUpgradeButton()
+                    }
                 </Badge>
             )
         }

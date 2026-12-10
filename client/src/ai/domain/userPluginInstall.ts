@@ -19,6 +19,7 @@ export interface PluginInstallStatusMetadata {
 }
 
 export interface UserPluginInstallMetadata extends PluginInstallMetadata, PluginInstallStatusMetadata  {
+
 }
 
 export interface AbstractUserPluginInstallSource {
@@ -62,3 +63,5 @@ export interface WorkspacePluginInstallMetadata extends UserPluginInstallMetadat
 export interface WorkspacePluginInstallEntity extends PluginInstallMetadata {
     workspaces?: BasicPluginWorkspaceMetadata[]
 }
+
+export type UserPluginInstallSource = BasicPluginWorkspaceMetadata | UserPluginInstallMetadata

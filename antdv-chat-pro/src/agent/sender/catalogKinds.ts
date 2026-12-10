@@ -1,11 +1,5 @@
 import type {InstructionItem} from '@loncra/antdv-chat'
-import {
-    getEnumName,
-    getEnumValue,
-    isEnumValue,
-    type NameValueEnumMetadata,
-    YES_OR_NO_TYPE
-} from '@loncra/client/commons'
+import {getEnumValue, isEnumValue, type NameValueEnumMetadata, YES_OR_NO_TYPE} from '@loncra/client/commons'
 import {AUTH_SERVER_OWNERSHIP} from '@loncra/client'
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
@@ -48,23 +42,24 @@ function toCatalogItem(
 ): InstructionItem {
     const targetType = getEnumValue(type)
     return {
-        id: String(targetType + ':' + pluginPackage.id),
+        id: String(pluginPackage.id),
         value: pluginPackage.name,
         metadata: {
             trigger: PLUGIN_TRIGGER,
-            group: targetType,
-            groupLabel: getEnumName(type),
+            //group: targetType,
+            //groupLabel: getEnumName(type),
             slotPrefix: targetType,
             icon: pluginPackage.icon,
             packageId: pluginPackage.id,
             scope: getEnumValue(scope),
             status: item.status,
             exception: item.exception,
+
         },
     }
 }
 
-function groupInstalls(
+export function groupInstalls(
     installs: UserPluginInstallResponseBody[],
     workspace: AgentConversationRecord,
 ): Map<string, { item: UserPluginInstallResponseBody; order: number }[]> {

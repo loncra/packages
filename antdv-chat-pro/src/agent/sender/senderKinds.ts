@@ -2,9 +2,10 @@ import {getEnumValue, isEnumValue} from '@loncra/client/commons'
 import {EXECUTE_STATUS_TYPE} from '@loncra/client'
 import {AI_SERVER_AGENT_CHAT_TYPE, CHAT_BUBBLE_TYPE, STREAM_RUNNING_STATUS_VALUE} from '@loncra/client/ai'
 import type {InstructionItem} from '@loncra/antdv-chat'
-import {isDefaultWorkspace} from '../conversation/useAgentConversations'
 import type {AgentConversationRecord} from '../conversation'
+import {isDefaultWorkspace} from '../conversation'
 import type {AgentSession} from '../types'
+import {catalogItemKey} from "./agentMenus.tsx";
 
 export function filterInstruction(keyword: string, dataSource: InstructionItem[]): InstructionItem[] {
     const query = keyword.trim().toLowerCase()
@@ -20,11 +21,11 @@ export function isCatalogItemDisabled(item: InstructionItem): boolean {
 
 export function slashSelectedKeys(items: InstructionItem[], activeIndex: number): string[] {
     const item = items[activeIndex]
-    const group = item?.metadata?.group
-    if (!item?.id || typeof group !== 'string' || !group) {
+    const group = item?.metadata?.slotPrefix
+    if (!item?.id || !group) {
         return []
     }
-    return [group + ':' + item.id]
+    return [catalogItemKey(item)]
 }
 
 export function runningSession(session: AgentSession | undefined): boolean {

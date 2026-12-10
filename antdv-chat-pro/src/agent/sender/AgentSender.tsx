@@ -16,13 +16,16 @@ import {PLUGIN_TRIGGER} from '../constants.ts'
 import {useAgentSender} from './useAgentSender'
 import useStyle from './style'
 import type {RenderItem} from "antdv-next/dist/menu/menu";
+import type {PluginOverride} from "../hub/types.ts";
+import {filterInstruction, isCatalogItemDisabled} from "./senderKinds.ts";
 
 const AgentSender = defineComponent({
     name: 'LAgentSender',
     inheritAttrs: false,
     props: {
+        plugins: {type: Array as PropType<PluginOverride[]>, default: () => []},
         self: {type: Object as PropType<Self>, required: true},
-        target: Object as PropType<AgentChatTarget>,
+        target: {type: Object as PropType<AgentChatTarget>, required: true},
         installs: {type: Array as PropType<UserPluginInstallResponseBody[]>, default: () => []},
         prefixCls: String,
         rootClass: String,
@@ -48,6 +51,7 @@ const AgentSender = defineComponent({
             self: () => props.self,
             target: () => props.target,
             installs: () => props.installs,
+            plugins: () => props.plugins,
             onSent: (payload) => emit('sent', payload),
             onCanceled: () => emit('canceled'),
         })
@@ -70,7 +74,11 @@ const AgentSender = defineComponent({
             }
             return (
                 <Dropdown
-                    menu={{selectable: true, items: choice.items, selectedKeys: choice.selectedKeys}}
+                    menu={{
+                        selectable: true,
+                        items: choice.items,
+                        selectedKeys: choice.selectedKeys
+                    }}
                     onMenuClick={(info: MenuInfo) => onClick(info.key)}
                 >
                     {button(choice)}
@@ -98,7 +106,7 @@ const AgentSender = defineComponent({
                     onRestore={sender.onRestore}
                     placeholder={sender.placeholder.value}
                     instructionMap={sender.instructionMap.value}
-                    onFilterDataSource={sender.filterInstruction}
+                    onFilterDataSource={filterInstruction}
                     senderInsertInstruction={sender.senderInsertInstruction}
                     createInstructionSlot={sender.createInstructionSlot}
                     onPasteFile={(fileList: FileList) => emit('pasteFile', fileList)}
@@ -137,26 +145,23 @@ const AgentSender = defineComponent({
                             return (
                                 <Menu
                                     class={catalogClass}
-                                    items={toCatalogMenuItems(slotProps.items)}
+                                    items={toCatalogMenuItems(slotProps.items, props.plugins)}
                                     selectable={false}
                                     selectedKeys={sender.slashSelectedKeys(slotProps.items, slotProps.activeIndex)}
                                     onClick={(info: MenuInfo) => {
                                         const option = sender.findCatalogItem(info.key)
-                                        if (!option || sender.isCatalogItemDisabled(option)) {
+                                        if (!option || isCatalogItemDisabled(option)) {
                                             return
                                         }
                                         slotProps.pick(option)
                                     }}
                                     v-slots={{
-                                        extraRender: (item:RenderItem) =>
-                                            h(item.icon || chatTypeIcon(item.type)),
+                                        extraRender: (item:RenderItem) => sender.menuExtraRender(item),
                                     }}
                                 />
                             )
                         },
-                        defaultButton: ({
-                                            components,
-                                        }: {
+                        defaultButton: ({components,}: {
                             components: {
                                 ClearButton: new () => { $props: { disabled?: boolean; onClick?: () => void } }
                                 LoadingButton: new () => { $props: { disabled?: boolean; type?: string } }
@@ -176,13 +181,16 @@ const AgentSender = defineComponent({
                         ],
                         leftExtra: () => [
                             <Dropdown
-                                menu={{items: toCatalogMenuItems(sender.catalogItems.value)}}
+                                menu={{
+                                    items: toCatalogMenuItems(sender.catalogItems.value, props.plugins),
+                                    extraRender: (item:RenderItem) => sender.menuExtraRender(item),
+                                }}
                                 trigger={['click']}
                                 disabled={plusDisabled}
                                 placement="topLeft"
                                 onMenuClick={(info: MenuInfo) => {
                                     const option = sender.findCatalogItem(info.key)
-                                    if (!option || sender.isCatalogItemDisabled(option)) {
+                                    if (!option || isCatalogItemDisabled(option)) {
                                         return
                                     }
                                     sender.insertCatalogItem(option)

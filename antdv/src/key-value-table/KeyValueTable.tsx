@@ -5,6 +5,7 @@ import {
     FormItem,
     Input,
     Select,
+    Space,
     SpaceCompact,
     Table,
     type TableColumnType,
@@ -275,17 +276,20 @@ const KeyValueTable = defineComponent({
                                             style={props.styles?.title}
                                         >
                                             {slots.title ? slots.title({title: props.title}) : props.title}
-                                            {props.addable ? (
-                                                <Button size="small" onClick={addRow}>{h(PlusOutlined)}</Button>
-                                            ) : null}
+                                            <Space>
+                                                {props.addable ? (
+                                                    <Button size="small" onClick={addRow}>{h(PlusOutlined)}</Button>
+                                                ) : null}
+                                                {slots.extras?.()}
+                                            </Space>
                                         </Flex>
                                     )
                                     : undefined,
                             bodyCell: ({
-                                           index,
-                                           column,
-                                           record,
-                                       }: {
+                               index,
+                               column,
+                               record,
+                            }: {
                                 index: number
                                 column: TableColumnType<KeyValueRow>
                                 record: KeyValueRow

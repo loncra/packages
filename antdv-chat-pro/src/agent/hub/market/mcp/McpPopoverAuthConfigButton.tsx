@@ -15,16 +15,18 @@ const McpPopoverAuthConfigButton = defineComponent({
         formModel:{type:Object as PropType<UserMcpPluginInstallMetadata>, required:true},
         showText:{type:Boolean, default:true}
     },
-    setup(props) {
+    setup(props,{slots}) {
         const locale = useLocale('AgentHub')
         const config = useConfig()
         const prefixCls = computed(() => config.value.getPrefixCls('agent-hub-market-mcp', AGENT_HUB_MARKET_MCP_PREFIX))
         const [hashId, cssVarCls] = useStyle(prefixCls)
         const hasError = ref(false)
         const rows = props.formModel.config as KeyValueRowProp[]
+
         function onFieldsChange(_changed: {errors?: unknown[]}[], all: {errors?: unknown[]}[]) {
             hasError.value = all.some((field) => (field.errors?.length ?? 0) > 0)
         }
+
         return() => {
             const rootClass = classNames(prefixCls.value, hashId.value, cssVarCls.value)
             return (
@@ -40,8 +42,12 @@ const McpPopoverAuthConfigButton = defineComponent({
                                         title={locale.value.auth}
                                         formItemNamePrefix={["config"]}
                                         value={rows}
+                                        v-slots={{
+                                            extras:()=> slots.extras?.()
+                                        }}
                                     />
                                 </LForm>
+
                             </NoStyleItemContextProvider>
                         )
                     }}

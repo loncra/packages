@@ -1,14 +1,31 @@
-import {computed, h, type Ref} from 'vue'
-import {Tag} from 'antdv-next'
+import {computed, h, type Ref, type VNode} from 'vue'
+import {Space, Tag} from 'antdv-next'
 import useApp from 'antdv-next/dist/app/useApp'
 import type {SlotConfigType} from '@antdv-next/x/dist/sender/interface'
 import type {InstructionBlock} from '@loncra/chat-core'
-import type {IdValueMetadata} from '@loncra/client/commons'
-import {AgentService, AI_SERVER_EXECUTION_CHANNEL, type UserPluginInstallResponseBody} from '@loncra/client/ai'
+import {
+    AuthServerService,
+    EXECUTE_STATUS_TYPE,
+    getEnumName,
+    getEnumValue,
+    type IdValueMetadata,
+    isEnumValue
+} from '@loncra/client/commons'
+import {
+    AgentService,
+    AI_SERVER_EXECUTION_CHANNEL,
+    AI_SERVER_PLUGIN_INSTALL_SCOPE,
+    type BasicPluginWorkspaceMetadata,
+    type PluginPackageMetadata,
+    type UserPluginInstallMetadata,
+    type UserPluginInstallResponseBody,
+    type UserPluginInstallSource,
+    type WorkspacePluginInstallEntity
+} from '@loncra/client/ai'
 import type {InstructionItem, InstructionMeasure, InstructionSenderHandle} from '@loncra/antdv-chat'
 import {pluginTypeIcon} from '../hub/hubKinds'
 import {PLUGIN_TRIGGER} from '../constants.ts'
-import {toCatalogItems} from './catalogKinds.ts'
+import {groupInstalls, toCatalogItems} from './catalogKinds.ts'
 import {getConversationRuns} from '../stream/useAgentStream'
 import {createAgentDraftBinding} from '../draft/createAgentDraftBinding'
 import {useLocale} from '../../_util/useLocale'
@@ -16,7 +33,12 @@ import type {DraftBinding, DraftSenderExpose} from '../../draft-sender'
 import type {AgentChatTarget, Self} from '../types'
 import type {AgentChatSentPayload} from './types.ts'
 import {useAgentSenderOptions} from './useAgentSenderOptions'
-import {filterInstruction, isCatalogItemDisabled, runningSession, slashSelectedKeys,} from './senderKinds'
+import {runningSession, slashSelectedKeys,} from './senderKinds'
+import type {RenderItem} from "antdv-next/dist/menu/menu";
+import type {PluginOverride} from "../hub/types.ts";
+import {executeStatusTag} from "@loncra/antdv-pro";
+import {AUTH_SERVER_OWNERSHIP} from "@loncra/client";
+import {ownershipIconOf} from "../hub/useOwnershipOptions.ts";
 
 function blocksOf(slotConfig: SlotConfigType[]): unknown[] {
     const blocks: unknown[] = []
@@ -40,7 +62,8 @@ function blocksOf(slotConfig: SlotConfigType[]): unknown[] {
 export function useAgentSender(options: {
     draftRef: Ref<DraftSenderExpose | undefined>
     self: () => Self
-    target: () => AgentChatTarget | undefined
+    target: () => AgentChatTarget
+    plugins:() => PluginOverride[]
     installs: () => UserPluginInstallResponseBody[]
     onSent: (payload: AgentChatSentPayload) => void
     onCanceled: () => void
@@ -205,6 +228,85 @@ export function useAgentSender(options: {
         options.onCanceled()
     }
 
+    function menuExtraRender(item: RenderItem) {
+        const [group] = (item.key as string).split(":")
+        const installs = options.installs().filter((install) => isEnumValue(install.install.type, group))
+        const install = Array.from(groupInstalls(installs, options.target().workspace).values())
+            .flat()
+            .sort((a, b) => a.order - b.order)
+            .at(0)
+        if (!install) {
+            return null
+        }
+        const plugin = options.plugins()
+            .find((plugin) => isEnumValue(install.item.install.type, plugin.id))
+        if (!plugin) {
+            return null
+        }
+        const userPluginInstall = install.item.install
+        if (isEnumValue(userPluginInstall.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
+            const workspace = userPluginInstall as WorkspacePluginInstallEntity
+            const find = workspace.workspaces
+                ?.find((workspace) => workspace.id === options.target().workspace.id)
+            if (!find) {
+                return null
+            }
+            return createMenuExtraRender(
+                {...userPluginInstall},
+                {...find} as BasicPluginWorkspaceMetadata,
+                {...install.item.pluginPackage},
+                options.self(),
+                plugin
+            )
+        } else if (isEnumValue(userPluginInstall.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.ALL)) {
+            return createMenuExtraRender(
+                    {...userPluginInstall},
+                    {...userPluginInstall} as UserPluginInstallMetadata,
+                    {...install.item.pluginPackage},
+                    options.self(),
+                    plugin
+                )
+        }
+        return null
+    }
+
+    function createMenuExtraRender(
+        userInstall:UserPluginInstallMetadata,
+        source:UserPluginInstallSource,
+        pkg:PluginPackageMetadata,
+        self:Self,
+        plugin:PluginOverride
+    ) {
+        const ownership = getEnumValue(userInstall.ownership) as number
+        const elements:VNode[] = []
+        elements.push(
+            executeStatusTag({
+                    executeStatus: {
+                        value:isEnumValue(ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) ? EXECUTE_STATUS_TYPE.UNKNOWN : EXECUTE_STATUS_TYPE.SUCCESS,
+                        name:''
+                    },
+                    exception:getEnumName(userInstall.ownership),
+                },
+                h(ownershipIconOf(ownership))
+            )
+        )
+
+        if (plugin.catalogExtras) {
+
+            const extras = plugin.catalogExtras({userInstall, source, pkg})
+            if (isEnumValue(ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) && !AuthServerService.isEnterpriseOwner(self)) {
+                elements.push(extras)
+            } else if (isEnumValue(ownership, AUTH_SERVER_OWNERSHIP.USER)) {
+                elements.push(extras)
+            }
+        }
+
+
+        return h('div', {onClick: (e: MouseEvent) => e.stopPropagation()}, [
+            h(Space, {}, {default: () => elements}),
+        ])
+    }
+
     return {
         binding,
         readLive,
@@ -218,14 +320,13 @@ export function useAgentSender(options: {
         catalogItems,
         running,
         instructionMap,
-        filterInstruction,
         findCatalogItem,
         insertCatalogItem,
         createInstructionSlot,
         senderInsertInstruction,
-        isCatalogItemDisabled,
         slashSelectedKeys,
         onSubmit,
         onCancel,
+        menuExtraRender
     }
 }

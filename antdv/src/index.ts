@@ -49,11 +49,13 @@ export type {
 } from './key-value-table'
 
 export {default as VersionSelect} from './version-select'
+export {VERSION_SELECT_VARIANT, DEFAULT_SEPARATOR} from './version-select'
 export type {
     VersionSelectClasses,
     VersionSelectEmits,
     VersionSelectProps,
     VersionSelectStyles,
+    VersionSelectVariant,
 } from './version-select'
 
 export {default as zhCN} from './locale/zh_CN'

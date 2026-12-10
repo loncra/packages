@@ -1,19 +1,8 @@
 import {type Component, computed, h, onMounted, ref, shallowRef, type VNode} from 'vue'
-import {
-    AI_SERVER_PLUGIN_TYPE,
-    type IdValueMetadata,
-    ResourceServerService,
-    type RestResult,
-    SYSTEM_ENUM_TYPE,
-    SYSTEM_MODULE_NAME
-} from '@loncra/client'
 import type {UserPluginInstallResponseBody} from '@loncra/client/ai'
 import type {AgentConversationRecord} from '../conversation'
 import type {Self} from '../types'
-import {type AgentHubHandlers, type AgentHubMarketProps, type PluginComponent, type PluginOverride} from './types.ts'
-import McpMarket from './market/mcp/McpMarket.tsx'
-import SkillMarket from './market/skill/SkillMarket.tsx'
-import {PLUGIN_TYPE_FALLBACK_ICON, PLUGIN_TYPE_ICONS} from './constants.ts'
+import {type AgentHubHandlers, type AgentHubMarketProps, type PluginOverride} from './types.ts'
 import {pluginTypeIcon} from './hubKinds'
 
 interface AgentHubOption {
@@ -24,7 +13,7 @@ interface AgentHubOption {
     props: () => AgentHubMarketProps
 }
 
-const DEFAULT_PLUGINS: PluginComponent[] = [
+/*const DEFAULT_PLUGINS: PluginComponent[] = [
     {
         id: AI_SERVER_PLUGIN_TYPE.MCP,
         icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.MCP],
@@ -34,12 +23,12 @@ const DEFAULT_PLUGINS: PluginComponent[] = [
         id: AI_SERVER_PLUGIN_TYPE.SKILL,
         icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.SKILL],
         component: SkillMarket
-    }/*,
+    }/!*,
   {
     id: USER_INSTALLED_PLUGIN_NAME,
     icon: PLUGIN_TYPE_FALLBACK_ICON,
     component: InstalledPlugins
-  }*/
+  }*!/
 ]
 
 function mergePlugins(base: PluginComponent[], overrides: PluginOverride[]): PluginComponent[] {
@@ -59,7 +48,7 @@ function mergePlugins(base: PluginComponent[], overrides: PluginOverride[]): Plu
         })
     }
     return merged
-}
+}*/
 
 export function useAgentHub(input: {
     overrides: PluginOverride[]
@@ -72,7 +61,6 @@ export function useAgentHub(input: {
     const {overrides, installs, workspaces, self, timeText, handlers} = input
     const section = ref<string>('')
     const install = ref<boolean>(false)
-    const pluginTypes = ref<IdValueMetadata<string, string>[]>([])
 
     const options = shallowRef<AgentHubOption[]>([])
 
@@ -86,18 +74,14 @@ export function useAgentHub(input: {
         id
     })
 
-    function buildOptions(enumData: IdValueMetadata<string, string>[]): AgentHubOption[] {
-        const plugins = mergePlugins(DEFAULT_PLUGINS, overrides)
+    function buildOptions(/*enumData: IdValueMetadata<string, string>[]*/): AgentHubOption[] {
+        //const plugins = mergePlugins(DEFAULT_PLUGINS, overrides)
         const entries: AgentHubOption[] = []
-        for (const item of enumData) {
-            const plugin = plugins.find(p => p.id === String(item.id))
-            if (!plugin) {
-                continue
-            }
+        for (const plugin of overrides) {
             entries.push({
-                value: String(item.id),
-                label: item.value,
-                icon: h(plugin?.icon ?? pluginTypeIcon(String(item.id))),
+                value: plugin.id,
+                label: plugin.label ?? '',
+                icon: h(plugin?.icon ?? pluginTypeIcon(plugin.id)),
                 component: plugin?.component,
                 props: marketPropsOf(plugin.id),
             })
@@ -105,16 +89,10 @@ export function useAgentHub(input: {
         return entries
     }
 
-    onMounted(async () => {
+    onMounted(() => {
         install.value = true
         try {
-            const result: RestResult<IdValueMetadata<string, string>[]> = await ResourceServerService.getServiceEnumerate(
-                SYSTEM_MODULE_NAME.AI_SERVER,
-                SYSTEM_ENUM_TYPE.PLUGIN_TYPE_ENUM,
-            )
-            const enumData = result.data || []
-            pluginTypes.value = enumData
-            options.value = buildOptions(enumData)
+            options.value = buildOptions()
             section.value = options.value.at(0)?.value ?? ''
         } finally {
             install.value = false

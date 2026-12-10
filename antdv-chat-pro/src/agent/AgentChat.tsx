@@ -8,7 +8,7 @@ import {
     type PluginInstallMetadata,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
-import type {Self} from './types'
+import type {AgentChatEmits, Self} from './types'
 import type {AgentConversationHost} from './conversation'
 import type {PluginOverride} from './hub/types'
 import {DataLoadingCard} from '@loncra/antdv-pro'
@@ -35,16 +35,13 @@ const AgentChat = defineComponent({
         prefixCls: String,
         rootClass: String,
     },
-    emits: {
-        pluginInstalled: (_result: UserPluginInstallResponseBody[]) => true,
-        pluginUninstalled: (_event: PluginInstallMetadata) => true,
-    },
+    emits: Object as unknown as AgentChatEmits,
     setup(props, {emit, slots, attrs}) {
         const chatLocale = useLocale('AgentChat')
         const config = useConfig()
         const prefixCls = computed(() => config.value.getPrefixCls('agent-chat', props.prefixCls ?? AGENT_CHAT_PREFIX))
         const [hashId, cssVarCls] = useStyle(prefixCls)
-        const chat = useAgentChat(props)
+        const chat = useAgentChat(props, emit)
 
         return () => {
             const {class: attrClass, style: attrStyle, ...rest} = attrs
@@ -95,7 +92,7 @@ const AgentChat = defineComponent({
                                                 installs={props.installs}
                                                 workspaces={chat.workspaces.value}
                                                 self={props.self}
-                                                plugins={props.plugins}
+                                                plugins={chat.plugins}
                                                 timeText={props.timeText}
                                                 onInstalled={(result: UserPluginInstallResponseBody[]) => emit('pluginInstalled', result)}
                                                 onUninstalled={(event: PluginInstallMetadata) => emit('pluginUninstalled', event)}
@@ -105,7 +102,7 @@ const AgentChat = defineComponent({
                                             <div class={cls('column')}>
                                                 <div class={cls('stage')}>
                                                     {conversation && hasMessages
-                                                        ? (
+                                                        ?
                                                             <AgentBubbleList
                                                                 ref={chat.bubbleListRef}
                                                                 session={conversation}
@@ -116,8 +113,8 @@ const AgentChat = defineComponent({
                                                                         size="large">{slots.agentAvatar?.()}</Avatar>,
                                                                 }}
                                                             />
-                                                        )
-                                                        : (
+
+                                                        :
                                                             <Flex class={cls('welcome')} justify="center"
                                                                   align="center">
                                                                 <Welcome
@@ -130,18 +127,23 @@ const AgentChat = defineComponent({
                                                                     }}
                                                                 />
                                                             </Flex>
-                                                        )}
+                                                        }
                                                 </div>
-                                                <div class={cls('footer')}>
-                                                    <AgentSender
-                                                        ref={chat.senderRef}
-                                                        self={props.self}
-                                                        target={target}
-                                                        installs={props.installs}
-                                                        onSent={chat.applyChatResult}
-                                                        onCanceled={() => chat.stream.disconnectIfRunning()}
-                                                    />
-                                                </div>
+                                                {
+                                                target ?
+                                                    <div class={cls('footer')}>
+                                                        <AgentSender
+                                                            ref={chat.senderRef}
+                                                            self={props.self}
+                                                            target={target}
+                                                            plugins={chat.plugins}
+                                                            installs={props.installs}
+                                                            onSent={chat.applyChatResult}
+                                                            onCanceled={() => chat.stream.disconnectIfRunning()}
+                                                        />
+                                                    </div>
+                                                : null
+                                                }
                                             </div>
                                         )}
                                 </SplitterPanel>

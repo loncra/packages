@@ -1,4 +1,4 @@
-import {computed, defineComponent, type PropType, reactive} from 'vue'
+import {computed, defineComponent, type PropType} from 'vue'
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
     AiMcpPackageService,
@@ -27,6 +27,7 @@ import {Space} from "antdv-next";
 import {useConfig} from "antdv-next/config-provider/context";
 import useStyle, {AGENT_HUB_MARKET_MCP_PREFIX} from './style'
 import PopoverAuthConfigButton from "./McpPopoverAuthConfigButton.tsx";
+import {setConfigValue} from "./mcpMarketKid.ts";
 
 const McpMarket = defineComponent({
     name: 'LAgentHubMcpMarket',
@@ -46,42 +47,10 @@ const McpMarket = defineComponent({
         const config = useConfig()
         const prefixCls = computed(() => config.value.getPrefixCls('agent-hub-market-mcp', AGENT_HUB_MARKET_MCP_PREFIX))
         const [hashId, cssVarCls] = useStyle(prefixCls)
-        const keyValueRowCache = new Map<Number, KeyValueRowProp[]>()
         const market = useAgentHubPluginMarket(
             new AiMcpPackageService(),
             MCP_GROUP_CODE_PREFIX,
         )
-
-        function getCacheKeyValueRow(data:McpPackageEntity) {
-            const id = data.id as number
-            if (keyValueRowCache.has(id)) {
-                return keyValueRowCache.get(id)
-            }
-            const config = data.metadata.authConfig
-            if (!config) {
-                return []
-            }
-
-            const values:KeyValueRowProp[] = (config.items || []).map(i => reactive<KeyValueRowProp>({
-                id: i.key,
-                key: i.key,
-                value: '',
-                keyProp:{readonly: true},
-                valueProp:{
-                    props: {
-                        placeholder: i.placeholder
-                    }
-                },
-                hiddeAction: true,
-                editing: true,
-            }))
-            if (values.length <= 0) {
-                return []
-            }
-
-            keyValueRowCache.set(id, values)
-            return values
-        }
 
         function tabItems(): MarketTabItem[] {
             return market.groups.value.map((group) => ({
@@ -131,39 +100,10 @@ const McpMarket = defineComponent({
 
         function renderWorkspaceAuthConfig(ctx:PluginFormActiveStatusSlotCtx) {
             const metadata = (ctx.metadata as BasicPluginWorkspaceMetadata).metadata as UserMcpPluginInstallMetadata
-            //const rows = metadata.config as KeyValueRowProp[]
             return (
                 <PopoverAuthConfigButton formModel={metadata} />
             )
-            /*const hasError = ref(false)
 
-            function onFieldsChange(_changed: {errors?: unknown[]}[], all: {errors?: unknown[]}[]) {
-                hasError.value = all.some((field) => (field.errors?.length ?? 0) > 0)
-            }
-
-            return(
-                <Popover
-                    trigger="click"
-                    classes={{content:`${prefixCls.value}-workspace-popover-content`}}
-                    v-slots={{
-                        content: () => (
-                            <NoStyleItemContextProvider value={() => {}}>
-                                <LForm model={ctx.metadata} colon={false} onFieldsChange={onFieldsChange}>
-                                    {renderConfigTable(rows)}
-                                </LForm>
-                            </NoStyleItemContextProvider>
-                        )
-                    }}
-                >
-                    <Button
-                        size="small"
-                        danger={hasError.value}
-                        v-slots={{icon: () => <SettingOutlined/>}}
-                    >
-                        {locale.value.manage}
-                    </Button>
-                </Popover>
-            )*/
         }
 
         function renderActiveStatus(ctx: PluginFormActiveStatusSlotCtx) {
@@ -211,27 +151,6 @@ const McpMarket = defineComponent({
 
             if (isEnumValue(installForm.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
                 installForm.workspaces.forEach(w => setConfigValue(w.metadata as UserMcpPluginInstallMetadata, record))
-            }
-        }
-
-        function setConfigValue(metadata: UserMcpPluginInstallMetadata, record: PluginPackageMetadata) {
-            const value = getCacheKeyValueRow(record as McpPackageEntity)
-            if (!value || value.length <= 0) {
-                return
-            }
-            if (!metadata.config) {
-                const mcpPackageEntity = record as McpPackageEntity
-                metadata.authMode = mcpPackageEntity.authMode
-                metadata.config = [...value]
-            } else {
-                metadata.config = value.map(r => {
-                    const result = {...r}
-                    const entry = metadata.config.find(s => s.id === r.id)
-                    if (entry) {
-                        result.value = entry.value
-                    }
-                    return result
-                })
             }
         }
 

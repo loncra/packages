@@ -1,13 +1,21 @@
-import {nextTick, onMounted, provide, ref} from 'vue'
+import {h, nextTick, onMounted, provide, ref, type SetupContext} from 'vue'
 import type {ChatRole} from '@loncra/chat-core'
 import {appendMessages} from '@loncra/chat-core'
-import {getEnumValue} from '@loncra/client/commons'
+import {
+    getEnumValue,
+    type IdValueMetadata,
+    ResourceServerService,
+    type RestResult,
+    SYSTEM_ENUM_TYPE,
+    SYSTEM_MODULE_NAME
+} from '@loncra/client/commons'
 import {
     type AgentChatResponseBody,
     type AgentMessageEntity,
     type AgentStreamTransport,
     AI_SERVER_AGENT_CHAT_STATUS,
     AI_SERVER_EXECUTION_CHANNEL,
+    AI_SERVER_PLUGIN_TYPE,
     CHAT_BUBBLE_TYPE,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
@@ -20,9 +28,15 @@ import {AGENT_CHAT_PANE} from './constants.ts'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
 import type {AgentChatSentPayload} from './sender/types.ts'
 import type {AgentConversationHost} from './conversation'
-import type {AgentSession, Self} from './types'
+import type {AgentChatEmits, AgentSession, Self} from './types'
 import type {AgentSenderExpose} from './sender'
 import type {BubbleListExpose} from '../bubble-list'
+import type {CatalogExtrasCxt, PluginComponent, PluginOverride} from "./hub/types.ts";
+import {PLUGIN_TYPE_FALLBACK_ICON, PLUGIN_TYPE_ICONS} from "./hub/constants.ts";
+import McpMarket from "./hub/market/mcp/McpMarket.tsx";
+import SkillMarket from "./hub/market/skill/SkillMarket.tsx";
+import SkillCatalogExtras from "./hub/market/skill/SkillCatalogExtras.tsx";
+import McpCatalogExtras from "./hub/market/mcp/McpCatalogExtras.tsx";
 
 function buildChatMessages(
     data: AgentChatResponseBody,
@@ -51,8 +65,43 @@ function buildChatMessages(
     return {user: userMessage, assistant: assistantMessage}
 }
 
+const DEFAULT_PLUGINS: PluginComponent[] = [
+    {
+        id: AI_SERVER_PLUGIN_TYPE.MCP,
+        icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.MCP],
+        component: McpMarket,
+        catalogExtras:(ctx )=> h(McpCatalogExtras, {ctx})
+    },
+    {
+        id: AI_SERVER_PLUGIN_TYPE.SKILL,
+        icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.SKILL],
+        component: SkillMarket,
+        catalogExtras:(ctx)=> h(SkillCatalogExtras, {ctx})
+    }
+]
+
+function mergePlugins(base: PluginComponent[], overrides: PluginOverride[], emit:SetupContext<AgentChatEmits>['emit']): PluginComponent[] {
+    const merged = base.map(item => {
+        const override = overrides.find(o => o.id === item.id)
+        return override ? {...item, ...override} : item
+    })
+    for (const override of overrides) {
+        if (override.component == null || merged.some(item => item.id === override.id)) {
+            continue
+        }
+        merged.push({
+            id: override.id,
+            label: override.label,
+            icon: override.icon ?? PLUGIN_TYPE_FALLBACK_ICON,
+            component: override.component
+        })
+    }
+    return merged
+}
+
 export function useAgentChat(
     props: {
+        plugins: PluginOverride[]
         installs: UserPluginInstallResponseBody[]
         self: Self
         buildHeaders?: () => Record<string, string>
@@ -60,11 +109,26 @@ export function useAgentChat(
         conversationHost?: Partial<AgentConversationHost>
         timeText?: (unix?: number) => string
     },
+    emit:SetupContext<AgentChatEmits>['emit']
 ) {
     const chatLocale = useLocale('AgentChat')
     const senderRef = ref<AgentSenderExpose>()
     const bubbleListRef = ref<BubbleListExpose>()
     const current = ref<AgentSession>()
+    const install = ref<boolean>(false)
+    const plugins = mergePlugins(DEFAULT_PLUGINS, props.plugins, emit).map(plugin => {
+        if (!plugin.catalogExtras) {
+            return plugin
+        }
+        const extras = plugin.catalogExtras
+        return {
+            ...plugin,
+            catalogExtras: (ctx:CatalogExtrasCxt) => {
+                ctx.emit = emit
+                return extras(ctx)
+            },
+        }
+    })
 
     provide(AGENT_RESUME_CONTEXT_KEY, () => {
         const session = current.value
@@ -148,8 +212,29 @@ export function useAgentChat(
         onSessionActive(session)
     }
 
-    onMounted(() => {
+    onMounted(async () => {
+        install.value = true
         void sessions.conversationApi.load()
+        try {
+            const result: RestResult<IdValueMetadata<string, string>[]> = await ResourceServerService.getServiceEnumerate(
+                SYSTEM_MODULE_NAME.AI_SERVER,
+                SYSTEM_ENUM_TYPE.PLUGIN_TYPE_ENUM,
+            )
+            const enumData = result.data || []
+            for (const data of enumData) {
+                const plugin = plugins.find(p => p.id === data.id)
+                if (!plugin) {
+                    continue
+                }
+                plugin.label = data.value
+            }
+        } finally {
+            install.value = false
+        }
+    })
+
+    onMounted(() => {
+        install.value = true
     })
 
     return {
@@ -157,6 +242,8 @@ export function useAgentChat(
         bubbleListRef,
         ...sessions,
         applyChatResult,
+        plugins,
         stream,
+        install
     }
 }

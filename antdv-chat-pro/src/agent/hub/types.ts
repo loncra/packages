@@ -1,25 +1,35 @@
-﻿import type {Component} from 'vue'
+﻿import type {Component, SetupContext, VNode} from 'vue'
 import type {IdNameValueMetadata} from '@loncra/client/commons'
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
     type PluginInstallMetadata,
     type PluginInstallStatusMetadata,
     type PluginPackageMetadata,
+    type UserPluginInstallMetadata,
     type UserPluginInstallResponseBody,
+    type UserPluginInstallSource,
     type UserPluginRequestBody,
 } from '@loncra/client/ai'
 import type {AgentConversationRecord} from '../conversation'
-import type {Self} from '../types'
+import type {AgentChatEmits, Self} from '../types'
 import {PLUGIN_INSTALL_MODAL_VARIANT_VALUE} from "./constants.ts";
 
 export type WorkspaceScopeOption = (typeof AI_SERVER_PLUGIN_INSTALL_SCOPE)[keyof typeof AI_SERVER_PLUGIN_INSTALL_SCOPE]
-
 
 export interface PluginComponent {
     id: string
     label?: string
     icon: Component
-    component: Component
+    component: Component,
+    catalogExtras?:(ctx:CatalogExtrasCxt) => VNode
+}
+
+export interface CatalogExtrasCxt {
+    userInstall:UserPluginInstallMetadata,
+    source:UserPluginInstallSource,
+    pkg:PluginPackageMetadata,
+    emit?: SetupContext<AgentChatEmits>['emit'],
+    //app:useAppProps
 }
 
 export type PluginOverride = { id: string } & Partial<Omit<PluginComponent, 'id'>>

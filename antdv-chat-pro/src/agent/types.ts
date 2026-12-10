@@ -1,6 +1,10 @@
 import type {PlatformUser, UserMetadata} from '@loncra/client/auth'
 import type {AuthenticationSubject, NameValueEnumMetadata, PageResult} from '@loncra/client/commons'
-import type {AI_SERVER_AGENT_CONTENT_TYPE} from '@loncra/client/ai'
+import type {
+    AI_SERVER_AGENT_CONTENT_TYPE,
+    PluginInstallMetadata,
+    UserPluginInstallResponseBody
+} from '@loncra/client/ai'
 import type {AgentConversationRecord} from './conversation'
 import type {HistoryBubble} from './history/useAgentHistory'
 
@@ -66,4 +70,9 @@ export interface AgentTokenUsageContent extends AgentSseMessageContent {
     cachedTokens: number
     usageType: NameValueEnumMetadata<string> | string
     type: typeof AI_SERVER_AGENT_CONTENT_TYPE.TOKEN_USAGE
+}
+
+export type AgentChatEmits = {
+    pluginInstalled: (result: UserPluginInstallResponseBody[]) => void
+    pluginUninstalled: (event: PluginInstallMetadata) => void
 }

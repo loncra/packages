@@ -116,23 +116,6 @@ const SkillMarket = defineComponent({
                         entry.metadata = {...entry.metadata, releaseVersion: latest}
                     }}
                 />
-                /*<VersionSelect
-                    value={(entry?.metadata as UserUpdatePolicyPluginInstallMetadata)?.releaseVersion}
-                    options={releaseOptionsOf(ctx.form.packageId)}
-                    disabled={!entry}
-                    onUpdate:value={(version: string) => {
-                        if (!entry) {
-                            return
-                        }
-                        entry.metadata = {...entry.metadata, releaseVersion: version}
-                    }}
-                    onUpgrade={(latest: string) => {
-                        if (!entry) {
-                            return
-                        }
-                        entry.metadata = {...entry.metadata, releaseVersion: latest}
-                    }}
-                />*/
             )
         }
 

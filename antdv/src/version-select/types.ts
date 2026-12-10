@@ -1,5 +1,9 @@
 import type {CSSProperties} from 'vue'
 import type {ButtonProps, SelectProps} from 'antdv-next'
+import {VERSION_SELECT_VARIANT} from "./constants.ts";
+
+
+export type VersionSelectVariant = (typeof VERSION_SELECT_VARIANT)[keyof typeof VERSION_SELECT_VARIANT]
 
 export interface VersionSelectClasses {
     root?: string

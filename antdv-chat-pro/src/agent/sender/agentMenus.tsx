@@ -1,15 +1,17 @@
 ﻿import {type Component, h} from 'vue'
-import {type MenuItemType, Space, TypographyText} from 'antdv-next'
+import {type MenuItemType, Space} from 'antdv-next'
 import {ApiOutlined, ProfileOutlined, QuestionCircleOutlined, RobotOutlined} from '@antdv-next/icons'
 import {ICON_SELECT_AVATAR_MODE_VALUE, type IconFontRenderFn, IconSelect} from '@loncra/antdv'
 import type {InstructionItem} from '@loncra/antdv-chat'
 import type {ModelSettingEntity} from '@loncra/client/ai'
 import {AI_SERVER_AGENT_CHAT_TYPE} from '@loncra/client/ai'
-import {EXECUTE_STATUS_TYPE, isEnumValue} from "@loncra/client";
+import {isEnumValue} from "@loncra/client";
 import {pluginTypeIcon} from "../hub/hubKinds.ts";
+import type {PluginOverride} from "../hub/types.ts";
+import {isCatalogItemDisabled} from "./senderKinds.ts";
 
 export function catalogItemKey(item: InstructionItem): string {
-    return String(item.metadata?.group) + ':' + item.id
+    return String(item.metadata?.slotPrefix) + ':' + item.id
 }
 
 export function chatTypeIcon(key: string | number | undefined) {
@@ -25,34 +27,44 @@ export function chatTypeIcon(key: string | number | undefined) {
 
 type CatalogGroup = { label: string; icon: Component; children: MenuItemType[] }
 
-function upsertCatalogGroup(groups: Map<string, CatalogGroup>, item: InstructionItem): CatalogGroup | undefined {
-    const group = String(item.metadata?.group ?? '')
-    if (!group) {
+function upsertCatalogGroup(
+    groups: Map<string, CatalogGroup>,
+    item: InstructionItem,
+    plugins:PluginOverride[]
+): CatalogGroup | undefined {
+    const slotPrefix = String(item.metadata?.slotPrefix ?? '')
+    if (!slotPrefix) {
         return undefined
     }
-    let bucket = groups.get(group)
+    let bucket = groups.get(slotPrefix)
     if (!bucket) {
+        const label = String(slotPrefix)
+        const plugin = plugins.find(p => p.id === label)
+        if (!plugin) {
+            return undefined
+        }
         bucket = {
-            label: String(item.metadata?.groupLabel ?? group),
-            icon: pluginTypeIcon(group),
+            label: plugin.label as string,
+            icon: plugin.icon ?? pluginTypeIcon(slotPrefix),
             children: [],
         }
-        groups.set(group, bucket)
+        groups.set(slotPrefix, bucket)
     }
     return bucket
 }
 
-export function toCatalogMenuItems(items: InstructionItem[]): MenuItemType[] {
+export function toCatalogMenuItems(items: InstructionItem[], plugins:PluginOverride[]): MenuItemType[] {
     const groups = new Map<string, CatalogGroup>()
     for (const item of items) {
-        const bucket = upsertCatalogGroup(groups, item)
+        const bucket = upsertCatalogGroup(groups, item, plugins)
         if (!bucket) {
             continue
         }
-        const isDisabled = !isEnumValue(item.metadata?.status, EXECUTE_STATUS_TYPE.SUCCESS)
+
         bucket.children.push({
             key: catalogItemKey(item),
-            label: (<TypographyText disabled={isDisabled}>{item.value}</TypographyText>),
+            label: item.value,
+            disabled: isCatalogItemDisabled(item),
             icon: () => (
                 <IconSelect
                     preview

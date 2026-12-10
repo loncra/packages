@@ -1,4 +1,4 @@
-import {type Component, h} from 'vue'
+import {type Component, h, type VNode} from 'vue'
 import {type AvatarProps, Badge, type BadgeProps, Space, Tag, Tooltip} from 'antdv-next'
 import {ICON_SELECT_AVATAR_MODE_VALUE, IconSelect, type IconSelectProps} from '@loncra/antdv'
 import {EXECUTE_STATUS_TYPE, getEnumName, getEnumValue, type NameValueEnumMetadata,} from '@loncra/client/commons'
@@ -73,7 +73,7 @@ export type IconRender = NonNullable<IconSelectProps['iconRender']>
 
 /** 带执行状态的记录（`BatchMessageEntity`、导出记录都是这个形状） */
 export interface ExecuteStatusRecord {
-    executeStatus?: NameValueEnumMetadata<number> | number
+    executeStatus: NameValueEnumMetadata<number> | number
     exception?: string
 }
 
@@ -133,17 +133,13 @@ export function executeStatusBadge(record: ExecuteStatusRecord) {
     return h(Tooltip, {title: record.exception}, {default: () => badge})
 }
 
-export function executeStatusTag(record: ExecuteStatusRecord) {
-    if (record.executeStatus == null) {
-        return undefined
-    }
-
+export function executeStatusTag(record: ExecuteStatusRecord, icon?:VNode) {
     const status = EXECUTE_STATUS_BADGE[Number(getEnumValue(record.executeStatus))] ?? 'default'
     const data = TAG_STATUS_METADATA.find(item => item.status === status)
     const tag = h(
         Tag,
         {
-            icon: data?.icon == null ? undefined : h(data.icon),
+            icon: icon || (data?.icon == null ? undefined : h(data.icon)),
             color:status
         },
         {
