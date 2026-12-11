@@ -1,6 +1,5 @@
 import type {InstructionItem} from '@loncra/antdv-chat'
 import {getEnumValue, isEnumValue, type NameValueEnumMetadata, YES_OR_NO_TYPE} from '@loncra/client/commons'
-import {AUTH_SERVER_OWNERSHIP} from '@loncra/client'
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
     type BasicPluginWorkspaceMetadata,
@@ -11,28 +10,6 @@ import {
 } from '@loncra/client/ai'
 import {PLUGIN_TRIGGER} from '../constants.ts'
 import {type AgentConversationRecord, workspaceKind} from '../conversation'
-
-function matchesWorkspace(item: UserPluginInstallResponseBody, workspace: AgentConversationRecord): boolean {
-    const workspacePluginInstall = item.install as WorkspacePluginInstallEntity
-    return (workspacePluginInstall.workspaces || []).some((uw) => uw.id === workspace.id && workspaceKind(workspace) === getEnumValue(uw.value))
-}
-
-function appliesToWorkspace(
-    row: UserPluginInstallResponseBody,
-    workspace: AgentConversationRecord,
-): boolean {
-    if (isEnumValue(row.install.ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) && !isEnumValue(workspace.ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE)) {
-        return false
-    }
-    if (isEnumValue(row.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
-        return matchesWorkspace(row, workspace)
-    }
-    return true
-}
-
-function layerOrder(item: UserPluginInstallResponseBody): number {
-    return isEnumValue(item.install.ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) ? 0 : 1
-}
 
 function toCatalogItem(
     item: PluginInstallStatusMetadata,
@@ -46,8 +23,6 @@ function toCatalogItem(
         value: pluginPackage.name,
         metadata: {
             trigger: PLUGIN_TRIGGER,
-            //group: targetType,
-            //groupLabel: getEnumName(type),
             slotPrefix: targetType,
             icon: pluginPackage.icon,
             packageId: pluginPackage.id,
@@ -59,22 +34,34 @@ function toCatalogItem(
     }
 }
 
+function getPluginPackageId(body:UserPluginInstallResponseBody) {
+    const targetType = getEnumValue(body.install.type)
+    return String(targetType + ':' + body.pluginPackage.id)
+}
+
 export function groupInstalls(
     installs: UserPluginInstallResponseBody[],
     workspace: AgentConversationRecord,
-): Map<string, { item: UserPluginInstallResponseBody; order: number }[]> {
-    const grouped = new Map<string, { item: UserPluginInstallResponseBody; order: number }[]>()
+): UserPluginInstallResponseBody[] {
+    const grouped = new Map<string, UserPluginInstallResponseBody>()
     for (const item of installs) {
-        if (!item.pluginPackage || !appliesToWorkspace(item, workspace)) {
+        if (!item.pluginPackage) {
             continue
         }
-        const targetType = getEnumValue(item.install.type)
-        const id = String(targetType + ':' + item.pluginPackage.id)
-        const list = grouped.get(id) ?? []
-        list.push({item, order: layerOrder(item)})
-        grouped.set(id, list)
+        if (isEnumValue(item.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
+            const workspacePluginInstall = item.install as WorkspacePluginInstallEntity
+            const workspaceInstall = (workspacePluginInstall.workspaces || []).find(uw => uw.id === workspace.id && workspaceKind(workspace) === getEnumValue(uw.value))
+            if (!workspaceInstall) {
+                continue
+            }
+        }
+        const id = getPluginPackageId(item)
+        const prev = grouped.get(id)
+        if (!prev || item.order > prev.order) {
+            grouped.set(id, item)
+        }
     }
-    return grouped
+    return [...grouped.values()].sort((a, b) => b.order - a.order)
 }
 
 export function toCatalogItems(
@@ -82,32 +69,27 @@ export function toCatalogItems(
     workspace: AgentConversationRecord,
 ): InstructionItem[] {
     const items: InstructionItem[] = []
-    for (const list of groupInstalls(installs, workspace).values()) {
-        list.sort((a, b) => a.order - b.order)
-        for (const candidate of list) {
-            if (isEnumValue(candidate.item.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
-                const workspacePluginInstall = candidate.item.install as WorkspacePluginInstallEntity
-                const workspaceInstall = (workspacePluginInstall.workspaces || []).find(uw => uw.id === workspace.id && workspaceKind(workspace) === getEnumValue(uw.value))
-                if (isEnumValue(workspaceInstall?.enabled, YES_OR_NO_TYPE.YES)) {
-                    const item = toCatalogItem(
-                        workspaceInstall as BasicPluginWorkspaceMetadata,
-                        candidate.item.pluginPackage,
-                        candidate.item.install.type,
-                        candidate.item.install.scope,
-                    )
-                    items.push(item)
-                    break
-                }
-            } else if (isEnumValue(candidate.item.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.ALL) && isEnumValue(candidate.item.install?.enabled, YES_OR_NO_TYPE.YES)) {
+    for (const i of groupInstalls(installs, workspace)) {
+        if (isEnumValue(i.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
+            const workspacePluginInstall = i.install as WorkspacePluginInstallEntity
+            const workspaceInstall = (workspacePluginInstall.workspaces || []).find(uw => uw.id === workspace.id && workspaceKind(workspace) === getEnumValue(uw.value))
+            if (isEnumValue(workspaceInstall?.enabled, YES_OR_NO_TYPE.YES)) {
                 const item = toCatalogItem(
-                    candidate.item.install,
-                    candidate.item.pluginPackage,
-                    candidate.item.install.type,
-                    candidate.item.install.scope,
+                    workspaceInstall as BasicPluginWorkspaceMetadata,
+                    i.pluginPackage,
+                    i.install.type,
+                    i.install.scope,
                 )
                 items.push(item)
-                break
             }
+        } else if (isEnumValue(i.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.ALL) && isEnumValue(i.install?.enabled, YES_OR_NO_TYPE.YES)) {
+            const item = toCatalogItem(
+                i.install,
+                i.pluginPackage,
+                i.install.type,
+                i.install.scope,
+            )
+            items.push(item)
         }
     }
     return items

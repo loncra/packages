@@ -13,11 +13,11 @@ const SkillCatalogExtras = defineComponent({
     },
     setup(props,{emit}) {
         const metadata = props.ctx.source.metadata as UserUpdatePolicyPluginInstallMetadata
-        const disabled = ref<boolean>(false)
+        const loading = ref<boolean>(false)
         const ctx = props.ctx
         const {message} = useApp()
         async function onUpgrade(latest: string){
-            disabled.value = true
+            loading.value = true
             try {
                 const result = await catalogExtrasInstall(
                     ctx,
@@ -28,7 +28,7 @@ const SkillCatalogExtras = defineComponent({
                 }
                 message.success(result.message)
             } finally {
-                disabled.value = false
+                loading.value = false
             }
         }
 
@@ -36,7 +36,7 @@ const SkillCatalogExtras = defineComponent({
             <SkillVersionSelect
                 metadata={metadata}
                 skillId={ctx.pkg.id as number}
-                disabled={disabled.value}
+                loading={loading.value}
                 readOnly={true}
                 variant={VERSION_SELECT_VARIANT.MINI}
                 onUpgrade={onUpgrade}

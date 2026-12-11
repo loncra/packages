@@ -21,7 +21,6 @@ const McpCatalogExtras = defineComponent({
         async function save(){
             loading.value = true
             try {
-
                 const result = await catalogExtrasInstall(
                     props.ctx
                 )

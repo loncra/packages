@@ -41,8 +41,12 @@ export interface UserMcpPluginInstallMetadata extends AbstractUserPluginInstallS
     config: IdValueMetadata<string, string | string[] | undefined>[]
 }
 
-export interface UserPluginInstallResponseBody {
+export interface OrderUserPluginInstall {
     install: UserPluginInstallMetadata
+    order:number
+}
+
+export interface UserPluginInstallResponseBody extends OrderUserPluginInstall{
     pluginPackage: McpPackageEntity | SkillPackageEntity
 }
 

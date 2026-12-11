@@ -121,13 +121,11 @@ export function useAgentSender(options: {
 
     function findCatalogItem(key: string | number): InstructionItem | undefined {
         const raw = String(key)
-        const separator = raw.indexOf(':')
-        if (separator < 0) {
+        const [group, id] = raw.split(':')
+        if (!group || !id) {
             return undefined
         }
-        const group = raw.slice(0, separator)
-        const id = raw.slice(separator + 1)
-        return catalogItems.value.find((item) => item.metadata?.group === group && item.id === id)
+        return catalogItems.value.find((item) => item.metadata?.slotPrefix === group && item.id === id)
     }
 
     function insertCatalogItem(option: InstructionItem, measure?: InstructionMeasure): void {
@@ -229,21 +227,19 @@ export function useAgentSender(options: {
     }
 
     function menuExtraRender(item: RenderItem) {
-        const [group] = (item.key as string).split(":")
-        const installs = options.installs().filter((install) => isEnumValue(install.install.type, group))
-        const install = Array.from(groupInstalls(installs, options.target().workspace).values())
-            .flat()
-            .sort((a, b) => a.order - b.order)
-            .at(0)
+        const [group, id] = (item.key as string).split(":")
+        const installs = options.installs()
+            .filter((install) => isEnumValue(install.install.type, group))
+        const install = groupInstalls(installs, options.target().workspace).find(i => String(i.pluginPackage.id) === id)
         if (!install) {
             return null
         }
         const plugin = options.plugins()
-            .find((plugin) => isEnumValue(install.item.install.type, plugin.id))
+            .find((plugin) => isEnumValue(install.install.type, plugin.id))
         if (!plugin) {
             return null
         }
-        const userPluginInstall = install.item.install
+        const userPluginInstall = install.install
         if (isEnumValue(userPluginInstall.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED)) {
             const workspace = userPluginInstall as WorkspacePluginInstallEntity
             const find = workspace.workspaces
@@ -254,7 +250,7 @@ export function useAgentSender(options: {
             return createMenuExtraRender(
                 {...userPluginInstall},
                 {...find} as BasicPluginWorkspaceMetadata,
-                {...install.item.pluginPackage},
+                {...install.pluginPackage},
                 options.self(),
                 plugin
             )
@@ -262,7 +258,7 @@ export function useAgentSender(options: {
             return createMenuExtraRender(
                     {...userPluginInstall},
                     {...userPluginInstall} as UserPluginInstallMetadata,
-                    {...install.item.pluginPackage},
+                    {...install.pluginPackage},
                     options.self(),
                     plugin
                 )
@@ -294,7 +290,7 @@ export function useAgentSender(options: {
         if (plugin.catalogExtras) {
 
             const extras = plugin.catalogExtras({userInstall, source, pkg})
-            if (isEnumValue(ownership, AUTH_SERVER_OWNERSHIP.ENTERPRISE) && !AuthServerService.isEnterpriseOwner(self)) {
+            if (AuthServerService.isEnterpriseOwner(self)) {
                 elements.push(extras)
             } else if (isEnumValue(ownership, AUTH_SERVER_OWNERSHIP.USER)) {
                 elements.push(extras)

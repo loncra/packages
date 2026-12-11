@@ -89,7 +89,10 @@ const SkillMarket = defineComponent({
             const entry = ctx.form
                 .workspaces!
                 .find((item) => item.id === String(ctx.workspace.id))
-            if (entry && !(entry?.metadata as UserUpdatePolicyPluginInstallMetadata)?.releaseVersion) {
+            if (!entry) {
+                return null
+            }
+            if (!(entry?.metadata as UserUpdatePolicyPluginInstallMetadata)?.releaseVersion) {
                 const record = market.dataSource
                     .value
                     .elements

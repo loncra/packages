@@ -17,11 +17,12 @@ const VersionSelect = defineComponent({
     props: {
         value: {type: String},
         options: {type: Array as PropType<SelectProps['options']>, default: () => []},
-        disabled: {type: Boolean},
+        disabled: {type: Boolean, default:false},
+        loading: {type:Boolean, default:false},
+        readOnly:{type:Boolean, default:false},
         separator: {type: String, default: DEFAULT_SEPARATOR},
         prefixCls: {type: String},
         rootClass: {type: String},
-        readOnly:{type:Boolean, default:false},
         variant:{type:String as PropType<VersionSelectVariant>, default:VERSION_SELECT_VARIANT.DEFAULT},
         classes: {type: Object as PropType<VersionSelectClasses>},
         styles: {type: Object as PropType<VersionSelectStyles>},
@@ -45,7 +46,6 @@ const VersionSelect = defineComponent({
             if (props.value || !latest) {
                 return
             }
-            //props.value = latest.value
             emit('update:value', latest.value)
         })
 
@@ -70,9 +70,9 @@ const VersionSelect = defineComponent({
                 <Tooltip title={locale.value.upgrade + (props.variant !== VERSION_SELECT_VARIANT.DEFAULT ? ` (${latest.value})` : '')}>
                     <Button
                         size="small"
-                        disabled={props.disabled}
-                        //type="primary"
+                        disabled={props.disabled || props.loading}
                         onClick={onUpgrade}
+                        loading={props.loading}
                         class={classNames(hashId.value, `${prefixCls.value}-upgrade`, props.classes?.upgrade)}
                         style={props.styles?.upgrade}
                         v-slots={{icon: () => <ArrowUpOutlined/>}}

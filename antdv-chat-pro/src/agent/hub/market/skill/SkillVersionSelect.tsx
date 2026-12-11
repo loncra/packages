@@ -10,7 +10,8 @@ const SkillVersionSelect = defineComponent({
         skillId:{type:Number, required:true},
         readOnly:{type:Boolean, default:false},
         variant:{type:String as PropType<VersionSelectVariant>, default:VERSION_SELECT_VARIANT.DEFAULT},
-        disabled:{type:Boolean, default:false}
+        disabled:{type:Boolean, default:false},
+        loading:{type:Boolean, default:false}
     },
     emits: ['change', 'upgrade'],
     setup(props,{emit}) {
@@ -20,7 +21,8 @@ const SkillVersionSelect = defineComponent({
                 disabled={!props.metadata || props.disabled}
                 readOnly={props.readOnly}
                 variant={props.variant}
-                value={props.metadata!.releaseVersion}
+                loading={props.loading}
+                value={props?.metadata!.releaseVersion}
                 options={releaseOptionsOf(props.skillId)}
                 onUpdate:value={(version: string) => emit("change",version)}
                 onUpgrade={(latest: string) => emit("upgrade",latest)}
