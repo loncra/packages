@@ -7,7 +7,7 @@ export interface BasicMessageEntity extends VersionEntityMetadata {
     maxRetryCount?: number
     exception?: string
     successTime?: number
-    executeStatus?: NameValueEnumMetadata<number> | number
+    executeStatus: NameValueEnumMetadata<number> | number
     retryTime?: number
     remark: string
 }

@@ -57,7 +57,7 @@ const PluginInstallModal = defineComponent({
                 emit('installed', result)
                 emit('update:open', false)
             },
-            onUninstalled:(form:UserPluginRequestBody) => {
+            onUninstalled:(form:PluginInstallMetadata) => {
                 emit('uninstalled', form)
                 emit('update:open', false)
             }

@@ -1,6 +1,10 @@
 import {type RestResult, SYSTEM_MODULE_NAME} from '../../commons'
 import {http, modulePrefix} from '../../http'
-import type {UserPluginInstallResponseBody, UserPluginRequestBody,} from '../domain/userPluginInstall.ts'
+import type {
+    PluginInstallMetadata,
+    UserPluginInstallResponseBody,
+    UserPluginRequestBody,
+} from '../domain/userPluginInstall.ts'
 
 export class AgentHubService {
     static get BASE_URL(): string {
@@ -29,7 +33,7 @@ export class AgentHubService {
         })
     }
 
-    static uninstall(body: UserPluginRequestBody): Promise<RestResult<void>> {
+    static uninstall(body: PluginInstallMetadata): Promise<RestResult<void>> {
         return http().request({
             url: AgentHubService.SERVICE_URL,
             method: 'DELETE',

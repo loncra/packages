@@ -1,13 +1,18 @@
 import {ref, type Ref} from 'vue'
 import useApp from 'antdv-next/dist/app/useApp'
-import {AgentHubService, type UserPluginInstallResponseBody, type UserPluginRequestBody,} from '@loncra/client/ai'
+import {
+    AgentHubService,
+    type PluginInstallMetadata,
+    type UserPluginInstallResponseBody,
+    type UserPluginRequestBody,
+} from '@loncra/client/ai'
 import type {FormInstance} from "antdv-next";
 
 export function usePluginInstallModal(options: {
     forms: Ref<UserPluginRequestBody[]>
     preSubmitForm?:(form: UserPluginRequestBody) => void
     onInstalled: (result: UserPluginInstallResponseBody[]) => void
-    onUninstalled: (event: UserPluginRequestBody) => void
+    onUninstalled: (event: PluginInstallMetadata) => void
 }) {
     const {forms, onInstalled, onUninstalled, preSubmitForm} = options
 
@@ -43,7 +48,7 @@ export function usePluginInstallModal(options: {
         }
     }
 
-    async function uninstall(form:UserPluginRequestBody) {
+    async function uninstall(form:PluginInstallMetadata) {
         spinning.value = true
         try {
             const result = await AgentHubService.uninstall(form)

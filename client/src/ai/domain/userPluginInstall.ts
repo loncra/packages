@@ -1,10 +1,9 @@
-import type {BasicIdMetadata, IdValueMetadata, NameValueEnumMetadata} from '../../commons'
+import type {BasicIdMetadata, IdValueMetadata, NameValueEnumMetadata, StringIdEntity} from '../../commons'
 import type {McpPackageEntity} from './mcp.ts'
 import type {SkillPackageEntity} from './skill.ts'
 import type {ExecutionChannel} from '../enumerate.ts'
 
 export interface PluginInstallMetadata extends BasicIdMetadata<string> {
-    creationTime?: number
     packageId: number,
     type: NameValueEnumMetadata<string> | string
     scope: NameValueEnumMetadata<number> | number
@@ -18,8 +17,7 @@ export interface PluginInstallStatusMetadata {
     enabled: NameValueEnumMetadata<number> | number
 }
 
-export interface UserPluginInstallMetadata extends PluginInstallMetadata, PluginInstallStatusMetadata  {
-
+export interface UserPluginInstallMetadata extends PluginInstallMetadata, PluginInstallStatusMetadata, StringIdEntity {
 }
 
 export interface AbstractUserPluginInstallSource {
@@ -54,15 +52,6 @@ export interface BasicPluginWorkspaceMetadata extends IdValueMetadata<string, Ex
 
 }
 
-export interface AiUserPluginInstallEntity extends UserPluginInstallMetadata {
-    version: number;
-    principal: string;
-    tenantId: string;
-}
-
-export interface WorkspacePluginInstallMetadata extends UserPluginInstallMetadata {
-    executeChannel: NameValueEnumMetadata<number> | number
-}
 
 export interface WorkspacePluginInstallEntity extends PluginInstallMetadata {
     workspaces?: BasicPluginWorkspaceMetadata[]

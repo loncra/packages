@@ -73,7 +73,7 @@ export type IconRender = NonNullable<IconSelectProps['iconRender']>
 
 /** 带执行状态的记录（`BatchMessageEntity`、导出记录都是这个形状） */
 export interface ExecuteStatusRecord {
-    executeStatus: NameValueEnumMetadata<number> | number
+    executeStatus?: NameValueEnumMetadata<number> | number
     exception?: string
 }
 
@@ -122,7 +122,7 @@ export function executeStatusCell() {
 }
 
 export function executeStatusBadge(record: ExecuteStatusRecord) {
-    if (record.executeStatus == null) {
+    if (!record.executeStatus) {
         return undefined
     }
     const status = EXECUTE_STATUS_BADGE[Number(getEnumValue(record.executeStatus))] ?? 'default'
