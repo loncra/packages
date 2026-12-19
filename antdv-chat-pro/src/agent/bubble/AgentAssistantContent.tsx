@@ -8,7 +8,7 @@ import useStyle, {AGENT_BUBBLE_PREFIX} from './style/index'
 import {useAgentAssistantContent} from './useAgentAssistantContent'
 import AgentAnswerBlock from './AgentAnswerBlock'
 import AgentThinkBlock from './AgentThinkBlock'
-import AgentToolCallCard from './AgentToolCallCard'
+import AgentToolCallCard from './tool-call/AgentToolCallCard.tsx'
 import type {AgentAssistantItem} from './types'
 
 const AgentAssistantContent = defineComponent({

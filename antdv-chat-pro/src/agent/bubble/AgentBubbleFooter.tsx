@@ -87,17 +87,6 @@ const AgentBubbleFooter = defineComponent({
             return (
                 <div class={classNames(prefixCls.value, hashId.value, cssVarCls.value)}>
                     <Space class={`${prefixCls.value}-footer`}>
-                        {answerReady.value
-                            ? (
-                                <Button
-                                    size="small"
-                                    variant="outlined"
-                                    color={copied.value ? 'cyan' : 'default'}
-                                    onClick={() => void copyAnswer()}
-                                    v-slots={{icon: () => <CopyOutlined/>}}
-                                />
-                            )
-                            : null}
                         {showToken
                             ? (
                                 <Popover
@@ -127,6 +116,17 @@ const AgentBubbleFooter = defineComponent({
                                         {locale.value.token}:{countTokenUsage(item)}
                                     </Button>
                                 </Popover>
+                            )
+                            : null}
+                        {answerReady.value
+                            ? (
+                                <Button
+                                    size="small"
+                                    variant="outlined"
+                                    color={copied.value ? 'cyan' : 'default'}
+                                    onClick={() => void copyAnswer()}
+                                    v-slots={{icon: () => <CopyOutlined/>}}
+                                />
                             )
                             : null}
                     </Space>

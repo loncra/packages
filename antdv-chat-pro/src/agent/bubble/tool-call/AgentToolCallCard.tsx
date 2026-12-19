@@ -7,16 +7,16 @@ import {CheckOutlined, CloseOutlined, CodeOutlined, RightOutlined} from '@antdv-
 import {Markdown, MarkdownCodeRenderer} from '@loncra/antdv-chat'
 import type {AgentToolCallBlock} from '@loncra/chat-core'
 import {AI_SERVER_AGENT_TOOL_BLOCK_STATUS} from '@loncra/client/ai'
-import {useLocale} from '../../_util/useLocale'
-import useStyle, {AGENT_BUBBLE_PREFIX} from './style/index'
+import {useLocale} from '../../../_util/useLocale.ts'
+import useStyle, {AGENT_BUBBLE_PREFIX} from '../style'
 import {
     findToolConfirmedItem,
     getTavilyExtractResult,
     getTavilySearchSourceConfig,
     markdownAttrs,
     toThoughtChainItem,
-} from './useAgentAssistantContent'
-import type {BlockGroup, ThoughtChainItemDataType} from './types'
+} from '../useAgentAssistantContent.ts'
+import type {BlockGroup, ThoughtChainItemDataType} from '../types.ts'
 
 function chainItem(slot: {
     item: { data?: AgentToolCallBlock; title?: unknown; status?: string }
@@ -140,29 +140,29 @@ const AgentToolCallCard = defineComponent({
                         const pending = pendingTools.value.length > 0
                         return (
                             <Flex gap="small" justify={pending ? 'space-between' : undefined} align="center">
-                <span
-                    class={pending ? undefined : `${prefixCls.value}-tool-toggle`}
-                    onClick={() => {
-                        if (!pending) {
-                            emit('toggle')
-                        }
-                    }}
-                >
-                  <Space>
-                    <CodeOutlined/>
-                    <span>{locale.value.toolCall}</span>
-                      {pending
-                          ? null
-                          : (
-                              <RightOutlined
-                                  class={classNames(
-                                      `${prefixCls.value}-tool-arrow`,
-                                      props.expanded && `${prefixCls.value}-tool-arrow-open`,
-                                  )}
-                              />
-                          )}
-                  </Space>
-                </span>
+                                <span
+                                    class={pending ? undefined : `${prefixCls.value}-tool-toggle`}
+                                    onClick={() => {
+                                        if (!pending) {
+                                            emit('toggle')
+                                        }
+                                    }}
+                                >
+                                  <Space>
+                                    <CodeOutlined/>
+                                    <span>{locale.value.toolCall}</span>
+                                      {pending
+                                          ? null
+                                          : (
+                                              <RightOutlined
+                                                  class={classNames(
+                                                      `${prefixCls.value}-tool-arrow`,
+                                                      props.expanded && `${prefixCls.value}-tool-arrow-open`,
+                                                  )}
+                                              />
+                                          )}
+                                  </Space>
+                                </span>
                                 {pendingTools.value.length > 1
                                     ? (
                                         <Space>

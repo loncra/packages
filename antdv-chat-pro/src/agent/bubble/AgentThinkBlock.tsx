@@ -54,7 +54,7 @@ const AgentThinkBlock = defineComponent({
                                 content: props.block.value ?? '',
                                 components: {code: MarkdownCodeRenderer},
                                 paragraphTag: 'div',
-                                streaming: {hasNextChunk: isBlockRunning(props.block)},
+                                streaming: isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined,
                                 openLinksInNewTab: true,
                                 class: `${prefixCls.value}-markdown`,
                             })}

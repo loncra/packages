@@ -14,6 +14,7 @@ const AgentAnswerBlock = defineComponent({
     setup(props) {
         const config = useConfig()
         const prefixCls = computed(() => config.value.getPrefixCls('agent-bubble', AGENT_BUBBLE_PREFIX))
+        const streaming = computed(() => isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined)
 
         return () => (
             <Bubble
@@ -26,7 +27,7 @@ const AgentAnswerBlock = defineComponent({
                                 content: props.block.value ?? '',
                                 components: {code: MarkdownCodeRenderer},
                                 paragraphTag: 'div',
-                                streaming: {hasNextChunk: isBlockRunning(props.block)},
+                                streaming: isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined,
                                 openLinksInNewTab: true,
                             })}
                         />
