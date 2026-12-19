@@ -10,7 +10,7 @@ import {
 
 export const AGENT_WORKSPACE_METADATA_KIND = 'kind'
 
-export const AGENT_WORKSPACE_METADATA_ROOTS = 'roots'
+export const AGENT_WORKSPACE_METADATA_ROOT = 'root'
 
 export const BLOCK_RUNNING_STATUS_VALUE: ReadonlyArray<string> = [
     AI_SERVER_AGENT_BLOCK_STATUS.READY,
