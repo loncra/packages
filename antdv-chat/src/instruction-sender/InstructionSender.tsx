@@ -14,7 +14,7 @@ import type {
 } from './types'
 import InstructionSenderPanel from './InstructionSenderPanel'
 import {useInstructionSender} from './useInstructionSender'
-import useStyle from './style'
+import useStyle, {INSTRUCTION_SENDER_PREFIX} from './style'
 
 const EMPTY_SLOT_CONFIG: SlotConfigType[] = []
 
@@ -112,6 +112,10 @@ const InstructionSender = defineComponent({
 
         async function onChange(value: string, event?: Event, slotConfig?: SlotConfigType[]) {
             await handleSenderChange(value, event, slotConfig)
+            const content = senderRef.value?.nativeElement?.querySelector(`.${prefixCls.value}-content`)
+            if (content) {
+                content.scrollTop = content.scrollHeight
+            }
             emit('change', value, event, slotConfig)
         }
 
@@ -124,9 +128,12 @@ const InstructionSender = defineComponent({
 
         return () => {
             const {class: attrClass, style: attrStyle, ...rest} = attrs
-            const hashedClass = classNames(prefixCls.value, hashId.value, cssVarCls.value)
+            //const hashedClass = classNames(prefixCls.value, hashId.value, cssVarCls.value)
             const option = instructionOption.value
             const sending = unref(isSending)
+
+            const prefixCls = computed(() => config.value.getPrefixCls('chat-instruction-sender', INSTRUCTION_SENDER_PREFIX))
+            const [hashId, cssVarCls] = useStyle(prefixCls)
 
             return (
                 <>
@@ -138,27 +145,18 @@ const InstructionSender = defineComponent({
                                 ? undefined
                                 : (props.slotConfig ?? EMPTY_SLOT_CONFIG)
                         }
+                        autoSize={true}
                         suffix={false}
                         placeholder={props.placeholder}
                         disabled={props.disabled}
                         readOnly={sending || props.disabled}
-                        class={classNames(hashedClass, props.rootClass, attrClass)}
+                        class={classNames(prefixCls.value, hashId.value, cssVarCls.value)}
                         style={attrStyle as never}
                         classes={{
                             ...props.classes?.sender,
-                            input: classNames(
-                                hashId.value,
-                                cssVarCls.value,
-                                `${prefixCls.value}-input`,
-                                props.inputClass,
-                                props.classes?.sender?.input,
-                            ),
-                            footer: classNames(
-                                hashId.value,
-                                cssVarCls.value,
-                                `${prefixCls.value}-footer`,
-                                props.classes?.sender?.footer,
-                            ),
+                            input: classNames(`${prefixCls.value}-input`, hashId.value, cssVarCls.value, props.classes?.sender?.input),
+                            content:classNames(`${prefixCls.value}-content`, hashId.value, cssVarCls.value, props.classes?.sender?.content),
+                            footer: classNames(`${prefixCls.value}-footer`, hashId.value, cssVarCls.value, props.classes?.sender?.footer),
                         }}
                         styles={props.styles?.sender as never}
                         header={slots.header ? () => slots.header?.() : undefined}
@@ -195,7 +193,7 @@ const InstructionSender = defineComponent({
                     <InstructionSenderPanel
                         popoverRef={instructionPopoverRef}
                         open={option.open && option.displayDataSource.length > 0}
-                        hashedClass={hashedClass}
+                        hashedClass={hashId.value}
                         prefixCls={prefixCls.value}
                         prefix={option.measure.prefix}
                         items={option.displayDataSource}
@@ -206,8 +204,8 @@ const InstructionSender = defineComponent({
                         }}
                         popoverClasses={{
                             ...props.classes?.popover,
-                            root: classNames(hashedClass, props.classes?.popover?.root),
-                            content: classNames(hashedClass, props.classes?.popover?.content),
+                            root: classNames(hashId.value, props.classes?.popover?.root),
+                            content: classNames(hashId.value, props.classes?.popover?.content),
                         }}
                         popoverStyles={props.styles?.popover as never}
                         panelClass={props.classes?.panel}

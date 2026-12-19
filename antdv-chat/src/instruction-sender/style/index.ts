@@ -2,16 +2,20 @@ import type {CSSInterpolation} from '@antdv-next/cssinjs'
 import {genScrollAreaStyle, type LoncraStyleToken} from '@loncra/antdv'
 import {genStyleHooks} from '../../_util/genStyleLayer'
 
+export const INSTRUCTION_SENDER_PREFIX = 'loncra-instruction-sender'
+
 function genInstructionSenderStyle(token: LoncraStyleToken): CSSInterpolation {
     const {
         componentCls,
         paddingXS,
+        sizeMS,
         lineWidth,
         lineType,
         colorBorderSecondary,
         colorPrimaryBg,
         colorFillSecondary,
         borderRadiusSM,
+        calc,
     } = token
     return {
         [componentCls]: {
@@ -20,7 +24,12 @@ function genInstructionSenderStyle(token: LoncraStyleToken): CSSInterpolation {
                 borderTop: `${lineWidth} ${lineType} ${colorBorderSecondary}`,
             },
         },
+        [`${componentCls}-content`]: {
+            overflow:'auto',
+            maxHeight: calc(sizeMS).mul(10).equal(),
+        },
         [`${componentCls}-input`]: {
+            //overflow: 'hidden',
             whiteSpace: 'pre-wrap',
             [`> .antd-sender-slot:not(.antd-sender-slot-content)`]: {
                 height: 'auto !important',
