@@ -16,14 +16,14 @@ import {PLUGIN_TRIGGER} from '../constants.ts'
 import {useAgentSender} from './useAgentSender'
 import useStyle from './style'
 import type {RenderItem} from "antdv-next/dist/menu/menu";
-import type {PluginOverride} from "../hub/types.ts";
+import type {AgentHubPluginOverride} from "../hub/types.ts";
 import {filterInstruction, isCatalogItemDisabled} from "./senderKinds.ts";
 
 const AgentSender = defineComponent({
     name: 'LAgentSender',
     inheritAttrs: false,
     props: {
-        plugins: {type: Array as PropType<PluginOverride[]>, default: () => []},
+        plugins: {type: Array as PropType<AgentHubPluginOverride[]>, default: () => []},
         self: {type: Object as PropType<Self>, required: true},
         target: {type: Object as PropType<AgentChatTarget>, required: true},
         installs: {type: Array as PropType<UserPluginInstallResponseBody[]>, default: () => []},

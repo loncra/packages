@@ -10,7 +10,7 @@ import {
 } from '@loncra/client/ai'
 import type {AgentChatEmits, Self} from './types'
 import type {AgentConversationHost} from './conversation'
-import type {PluginOverride} from './hub/types'
+import type {AgentHubPluginOverride} from './hub/types'
 import {DataLoadingCard} from '@loncra/antdv-pro'
 import {useLocale} from '../_util/useLocale'
 import AgentConversationList from './conversation/AgentConversationList'
@@ -30,7 +30,7 @@ const AgentChat = defineComponent({
         buildHeaders: {type: Function as PropType<() => Record<string, string>>, default: undefined},
         transport: {type: Object as PropType<AgentStreamTransport>, default: undefined},
         conversationHost: {type: Object as PropType<Partial<AgentConversationHost>>, default: undefined},
-        plugins: {type: Array as PropType<PluginOverride[]>, default: () => []},
+        plugins: {type: Array as PropType<AgentHubPluginOverride[]>, default: () => []},
         timeText: {type: Function as PropType<(unix?: number) => string>, default: undefined},
         prefixCls: String,
         rootClass: String,

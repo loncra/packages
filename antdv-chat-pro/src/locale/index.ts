@@ -132,6 +132,16 @@ export interface AgentBubbleLocale {
     tokenCacheHitRate: string
 }
 
+export interface AgentBubbleToolCallLocale {
+    webSearch:string
+    webExtract:string
+    webMap:string
+    activeTool:string
+    executeTerminal:string
+    listFiles:string
+}
+
+
 export interface AgentChatLocale {
     welcomeTitle: string
     welcomeDescription: string
@@ -148,14 +158,9 @@ export interface AgentHubLocale {
     installTitle: string
     uninstall: string
     uninstallConfirmTitle: string
-    //statusConfirmTitle: string
-    //enterpriseInstalledDescription: string
     workspaceScope: string
     workspaceScopeAll: string
-    /*workspaceScopeEnterprise: string*/
     workspaceScopeSpecific: string
-    /*workspaceRequired: string*/
-    /*workspaceEmpty: string*/
     workspace: string
     all: string
     auth: string
@@ -173,7 +178,6 @@ export interface AgentHubLocale {
     installForPersonal: string
     installForEnterprise: string
     status: string
-    /*statusWorkspaceHelp: string*/
     version: string
     uninstallPlugin: string
 }
@@ -240,6 +244,7 @@ export interface Locale {
     ImCall?: ImCallLocale
     AgentBubble?: AgentBubbleLocale
     AgentChat?: AgentChatLocale
+    AgentBubbleToolCall?: AgentBubbleToolCallLocale
     AgentHub?: AgentHubLocale
     FileEditor?: FileEditorLocale
     FileView?: FileViewLocale

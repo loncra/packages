@@ -16,8 +16,8 @@ import {PLUGIN_INSTALL_MODAL_VARIANT_VALUE} from "./constants.ts";
 
 export type WorkspaceScopeOption = (typeof AI_SERVER_PLUGIN_INSTALL_SCOPE)[keyof typeof AI_SERVER_PLUGIN_INSTALL_SCOPE]
 
-export interface PluginComponent {
-    id: string
+export interface AgentHubPluginComponent {
+    kind: string
     label?: string
     icon: Component
     component: Component,
@@ -25,14 +25,13 @@ export interface PluginComponent {
 }
 
 export interface CatalogExtrasCxt {
-    userInstall:UserPluginInstallMetadata,
-    source:UserPluginInstallSource,
-    pkg:PluginPackageMetadata,
-    emit?: SetupContext<AgentChatEmits>['emit'],
-    //app:useAppProps
+    userInstall:UserPluginInstallMetadata
+    source:UserPluginInstallSource
+    pkg:PluginPackageMetadata
+    emit?: SetupContext<AgentChatEmits>['emit']
 }
 
-export type PluginOverride = { id: string } & Partial<Omit<PluginComponent, 'id'>>
+export type AgentHubPluginOverride = { kind: string } & Partial<Omit<AgentHubPluginComponent, 'kind'>>
 
 export interface AgentHubHandlers {
     onInstalled: (result: UserPluginInstallResponseBody[]) => void

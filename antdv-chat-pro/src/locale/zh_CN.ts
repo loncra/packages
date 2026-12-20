@@ -213,6 +213,14 @@ const locale: Locale = {
         version: '版本号',
         uninstallPlugin: '删除该插件',
     },
+    AgentBubbleToolCall:{
+        webSearch:'网络搜索',
+        webExtract:'网页提取',
+        webMap:'站点结构查询',
+        activeTool:'工具激活',
+        executeTerminal:'执行终端',
+        listFiles:'文件列表'
+    }
 }
 
 export default locale

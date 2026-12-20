@@ -35,7 +35,7 @@ import type {AgentChatSentPayload} from './types.ts'
 import {useAgentSenderOptions} from './useAgentSenderOptions'
 import {runningSession, slashSelectedKeys,} from './senderKinds'
 import type {RenderItem} from "antdv-next/dist/menu/menu";
-import type {PluginOverride} from "../hub/types.ts";
+import type {AgentHubPluginOverride} from "../hub/types.ts";
 import {executeStatusTag} from "@loncra/antdv-pro";
 import {AUTH_SERVER_OWNERSHIP} from "@loncra/client";
 import {ownershipIconOf} from "../hub/useOwnershipOptions.ts";
@@ -63,7 +63,7 @@ export function useAgentSender(options: {
     draftRef: Ref<DraftSenderExpose | undefined>
     self: () => Self
     target: () => AgentChatTarget
-    plugins:() => PluginOverride[]
+    plugins:() => AgentHubPluginOverride[]
     installs: () => UserPluginInstallResponseBody[]
     onSent: (payload: AgentChatSentPayload) => void
     onCanceled: () => void
@@ -235,7 +235,7 @@ export function useAgentSender(options: {
             return null
         }
         const plugin = options.plugins()
-            .find((plugin) => isEnumValue(install.install.type, plugin.id))
+            .find((plugin) => isEnumValue(install.install.type, plugin.kind))
         if (!plugin) {
             return null
         }
@@ -271,7 +271,7 @@ export function useAgentSender(options: {
         source:UserPluginInstallSource,
         pkg:PluginPackageMetadata,
         self:Self,
-        plugin:PluginOverride
+        plugin:AgentHubPluginOverride
     ) {
         const ownership = getEnumValue(userInstall.ownership) as number
         const elements:VNode[] = []

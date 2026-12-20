@@ -33,31 +33,6 @@ export function markdownAttrs(extra: Record<string, unknown>): Record<string, un
     return extra
 }
 
-export function getTavilySearchSourceConfig(json: string) {
-    if (!json) {
-        return
-    }
-    const object = JSON.parse(json)
-    return {
-        title: object.query,
-        status: object.status,
-        items: object.results.map((item: { title: string; content: string; favicon: string; url: string }) => ({
-            title: item.title,
-            content: item.content,
-            favicon: item.favicon,
-            url: item.url,
-        })),
-    }
-}
-
-export function getTavilyExtractResult(json: string) {
-    if (!json) {
-        return []
-    }
-    const object = JSON.parse(json)
-    return object.results
-}
-
 export function findToolConfirmedItem(tools: AgentToolCallBlock[]) {
     return tools
         .filter((item) => AGENT_TOOL_BLOCK_CONFIRM_STATUS_VALUE.includes(item.hitlStatus))

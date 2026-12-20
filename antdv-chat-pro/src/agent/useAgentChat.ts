@@ -1,4 +1,4 @@
-import {h, nextTick, onMounted, provide, ref, type SetupContext} from 'vue'
+import {nextTick, onMounted, provide, ref, type SetupContext} from 'vue'
 import type {ChatRole} from '@loncra/chat-core'
 import {appendMessages} from '@loncra/chat-core'
 import {
@@ -15,7 +15,6 @@ import {
     type AgentStreamTransport,
     AI_SERVER_AGENT_CHAT_STATUS,
     AI_SERVER_EXECUTION_CHANNEL,
-    AI_SERVER_PLUGIN_TYPE,
     CHAT_BUBBLE_TYPE,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
@@ -24,19 +23,14 @@ import {useAgentHistory} from './history'
 import {useAgentChatSessions} from './useAgentChatSessions'
 import {getConversationRuns, useAgentStream} from './stream/useAgentStream'
 import {AGENT_RESUME_CONTEXT_KEY} from './bubble/useAgentAssistantContent'
-import {AGENT_CHAT_PANE} from './constants.ts'
+import {AGENT_CHAT_PANE, DEFAULT_PLUGINS} from './constants.ts'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
-import type {AgentChatSentPayload} from './sender/types.ts'
+import type {AgentChatSentPayload, AgentSenderExpose} from './sender'
 import type {AgentConversationHost} from './conversation'
 import type {AgentChatEmits, AgentSession, Self} from './types'
-import type {AgentSenderExpose} from './sender'
 import type {BubbleListExpose} from '../bubble-list'
-import type {CatalogExtrasCxt, PluginComponent, PluginOverride} from "./hub/types.ts";
-import {PLUGIN_TYPE_FALLBACK_ICON, PLUGIN_TYPE_ICONS} from "./hub/constants.ts";
-import McpMarket from "./hub/market/mcp/McpMarket.tsx";
-import SkillMarket from "./hub/market/skill/SkillMarket.tsx";
-import SkillCatalogExtras from "./hub/market/skill/SkillCatalogExtras.tsx";
-import McpCatalogExtras from "./hub/market/mcp/McpCatalogExtras.tsx";
+import type {AgentHubPluginComponent, AgentHubPluginOverride, CatalogExtrasCxt} from "./hub/types.ts";
+import {PLUGIN_TYPE_FALLBACK_ICON} from "./hub/constants.ts";
 
 function buildChatMessages(
     data: AgentChatResponseBody,
@@ -65,32 +59,17 @@ function buildChatMessages(
     return {user: userMessage, assistant: assistantMessage}
 }
 
-const DEFAULT_PLUGINS: PluginComponent[] = [
-    {
-        id: AI_SERVER_PLUGIN_TYPE.MCP,
-        icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.MCP],
-        component: McpMarket,
-        catalogExtras:(ctx )=> h(McpCatalogExtras, {ctx})
-    },
-    {
-        id: AI_SERVER_PLUGIN_TYPE.SKILL,
-        icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.SKILL],
-        component: SkillMarket,
-        catalogExtras:(ctx)=> h(SkillCatalogExtras, {ctx})
-    }
-]
-
-function mergePlugins(base: PluginComponent[], overrides: PluginOverride[], emit:SetupContext<AgentChatEmits>['emit']): PluginComponent[] {
+function mergePlugins(base: AgentHubPluginComponent[], overrides: AgentHubPluginOverride[], emit:SetupContext<AgentChatEmits>['emit']): AgentHubPluginComponent[] {
     const merged = base.map(item => {
-        const override = overrides.find(o => o.id === item.id)
+        const override = overrides.find(o => o.kind === item.kind)
         return override ? {...item, ...override} : item
     })
     for (const override of overrides) {
-        if (override.component == null || merged.some(item => item.id === override.id)) {
+        if (override.component == null || merged.some(item => item.kind === override.kind)) {
             continue
         }
         merged.push({
-            id: override.id,
+            kind: override.kind,
             label: override.label,
             icon: override.icon ?? PLUGIN_TYPE_FALLBACK_ICON,
             component: override.component
@@ -101,7 +80,7 @@ function mergePlugins(base: PluginComponent[], overrides: PluginOverride[], emit
 
 export function useAgentChat(
     props: {
-        plugins: PluginOverride[]
+        plugins: AgentHubPluginOverride[]
         installs: UserPluginInstallResponseBody[]
         self: Self
         buildHeaders?: () => Record<string, string>
@@ -222,7 +201,7 @@ export function useAgentChat(
             )
             const enumData = result.data || []
             for (const data of enumData) {
-                const plugin = plugins.find(p => p.id === data.id)
+                const plugin = plugins.find(p => p.kind === data.id)
                 if (!plugin) {
                     continue
                 }

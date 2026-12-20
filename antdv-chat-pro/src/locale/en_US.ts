@@ -177,6 +177,14 @@ const locale: Locale = {
         tokenCache: 'Cache hit',
         tokenCacheHitRate: 'Cache hit rate',
     },
+    AgentBubbleToolCall: {
+        webSearch: 'Web search',
+        webExtract: 'Web extract',
+        webMap: 'Site structure query',
+        activeTool: 'Tool activation',
+        executeTerminal: 'Terminal execution',
+        listFiles: 'File list',
+    },
     AgentChat: {
         welcomeTitle: 'Hello, I am Captain.J',
         welcomeDescription: 'What do you need to do today?',

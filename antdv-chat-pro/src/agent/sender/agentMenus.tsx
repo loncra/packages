@@ -7,7 +7,7 @@ import type {ModelSettingEntity} from '@loncra/client/ai'
 import {AI_SERVER_AGENT_CHAT_TYPE} from '@loncra/client/ai'
 import {isEnumValue} from "@loncra/client";
 import {pluginTypeIcon} from "../hub/hubKinds.ts";
-import type {PluginOverride} from "../hub/types.ts";
+import type {AgentHubPluginOverride} from "../hub/types.ts";
 import {isCatalogItemDisabled} from "./senderKinds.ts";
 
 export function catalogItemKey(item: InstructionItem): string {
@@ -30,7 +30,7 @@ type CatalogGroup = { label: string; icon: Component; children: MenuItemType[] }
 function upsertCatalogGroup(
     groups: Map<string, CatalogGroup>,
     item: InstructionItem,
-    plugins:PluginOverride[]
+    plugins:AgentHubPluginOverride[]
 ): CatalogGroup | undefined {
     const slotPrefix = String(item.metadata?.slotPrefix ?? '')
     if (!slotPrefix) {
@@ -39,7 +39,7 @@ function upsertCatalogGroup(
     let bucket = groups.get(slotPrefix)
     if (!bucket) {
         const label = String(slotPrefix)
-        const plugin = plugins.find(p => p.id === label)
+        const plugin = plugins.find(p => p.kind === label)
         if (!plugin) {
             return undefined
         }
@@ -53,7 +53,7 @@ function upsertCatalogGroup(
     return bucket
 }
 
-export function toCatalogMenuItems(items: InstructionItem[], plugins:PluginOverride[]): MenuItemType[] {
+export function toCatalogMenuItems(items: InstructionItem[], plugins:AgentHubPluginOverride[]): MenuItemType[] {
     const groups = new Map<string, CatalogGroup>()
     for (const item of items) {
         const bucket = upsertCatalogGroup(groups, item, plugins)

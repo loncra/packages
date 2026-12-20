@@ -173,7 +173,8 @@ const self = {
 （含内部包装 `SkillReleaseChangeLogPanel`）；`hub/card/`：`PluginCard` / `PluginCardAction` / `usePluginInstallForm` /
 `plugin-install-modal/`（`InstallOwnershipTabs` / `InstallScopeRows` / `InstallActionRows` / `InstallWorkspaceList` /
 `InstallModalFooter`）；`hub/installGroupKinds.ts` / `hub/hubKinds.ts` / `hub/constants.ts`）、`AgentThinkBlock` /
-`AgentToolCallCard` / `AgentAnswerBlock`、`useAgentChat*` 系列 composable、`stream/`（`useAgentStream` 流编排与运行中 run
+`AgentToolCallCard` / `AgentToolContentRenderer` 及 `tool-call/contents/`（`AgentTavilySearchToolContent` /
+`AgentTavilyExtractToolContent` / `AgentMarkdownToolContent`）/ `toolCallKinds.ts` / `AgentAnswerBlock`、`useAgentChat*` 系列 composable、`stream/`（`useAgentStream` 流编排与运行中 run
 判定 + `xAgentStreamTransport` x-sdk 适配）、`sender/`（`useAgentSender` 发送域内聚 + `useAgentSenderOptions` 模型/类型/工作
 空间 chip + `senderKinds` / `catalogKinds` / `agentMenus`）、草稿 codec。
 

@@ -2,7 +2,7 @@ import {type Component, computed, h, onMounted, ref, shallowRef, type VNode} fro
 import type {UserPluginInstallResponseBody} from '@loncra/client/ai'
 import type {AgentConversationRecord} from '../conversation'
 import type {Self} from '../types'
-import {type AgentHubHandlers, type AgentHubMarketProps, type PluginOverride} from './types.ts'
+import {type AgentHubHandlers, type AgentHubMarketProps, type AgentHubPluginOverride} from './types.ts'
 import {pluginTypeIcon} from './hubKinds'
 
 interface AgentHubOption {
@@ -13,45 +13,8 @@ interface AgentHubOption {
     props: () => AgentHubMarketProps
 }
 
-/*const DEFAULT_PLUGINS: PluginComponent[] = [
-    {
-        id: AI_SERVER_PLUGIN_TYPE.MCP,
-        icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.MCP],
-        component: McpMarket
-    },
-    {
-        id: AI_SERVER_PLUGIN_TYPE.SKILL,
-        icon: PLUGIN_TYPE_ICONS[AI_SERVER_PLUGIN_TYPE.SKILL],
-        component: SkillMarket
-    }/!*,
-  {
-    id: USER_INSTALLED_PLUGIN_NAME,
-    icon: PLUGIN_TYPE_FALLBACK_ICON,
-    component: InstalledPlugins
-  }*!/
-]
-
-function mergePlugins(base: PluginComponent[], overrides: PluginOverride[]): PluginComponent[] {
-    const merged = base.map(item => {
-        const override = overrides.find(o => o.id === item.id)
-        return override ? {...item, ...override} : item
-    })
-    for (const override of overrides) {
-        if (override.component == null || merged.some(item => item.id === override.id)) {
-            continue
-        }
-        merged.push({
-            id: override.id,
-            label: override.label,
-            icon: override.icon ?? PLUGIN_TYPE_FALLBACK_ICON,
-            component: override.component
-        })
-    }
-    return merged
-}*/
-
 export function useAgentHub(input: {
-    overrides: PluginOverride[]
+    overrides: AgentHubPluginOverride[]
     installs: () => UserPluginInstallResponseBody[]
     workspaces: () => AgentConversationRecord[]
     self: () => Self
@@ -74,16 +37,15 @@ export function useAgentHub(input: {
         id
     })
 
-    function buildOptions(/*enumData: IdValueMetadata<string, string>[]*/): AgentHubOption[] {
-        //const plugins = mergePlugins(DEFAULT_PLUGINS, overrides)
+    function buildOptions(): AgentHubOption[] {
         const entries: AgentHubOption[] = []
         for (const plugin of overrides) {
             entries.push({
-                value: plugin.id,
+                value: plugin.kind,
                 label: plugin.label ?? '',
-                icon: h(plugin?.icon ?? pluginTypeIcon(plugin.id)),
+                icon: h(plugin?.icon ?? pluginTypeIcon(plugin.kind)),
                 component: plugin?.component,
-                props: marketPropsOf(plugin.id),
+                props: marketPropsOf(plugin.kind),
             })
         }
         return entries

@@ -133,7 +133,7 @@ const InstructionSender = defineComponent({
             const sending = unref(isSending)
 
             const prefixCls = computed(() => config.value.getPrefixCls('chat-instruction-sender', INSTRUCTION_SENDER_PREFIX))
-            const [hashId, cssVarCls] = useStyle(prefixCls)
+            //const [hashId, cssVarCls] = useStyle(prefixCls)
 
             return (
                 <>

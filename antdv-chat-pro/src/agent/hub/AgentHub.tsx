@@ -6,7 +6,7 @@ import type {PluginInstallMetadata, UserPluginInstallResponseBody} from '@loncra
 import type {AgentConversationRecord} from '../conversation'
 import type {Self} from '../types'
 import useStyle, {AGENT_HUB_PREFIX} from './style'
-import type {PluginOverride} from './types.ts'
+import type {AgentHubPluginOverride} from './types.ts'
 import {useAgentHub} from './useAgentHub.ts'
 
 const AgentHub = defineComponent({
@@ -15,7 +15,7 @@ const AgentHub = defineComponent({
         installs: {type: Array as PropType<UserPluginInstallResponseBody[]>, default: () => []},
         workspaces: {type: Array as PropType<AgentConversationRecord[]>, default: () => []},
         self: {type: Object as PropType<Self>, required: true},
-        plugins: {type: Array as PropType<PluginOverride[]>, default: () => []},
+        plugins: {type: Array as PropType<AgentHubPluginOverride[]>, default: () => []},
         timeText: {type: Function as PropType<(unix?: number) => string>, default: undefined},
     },
     emits: {
