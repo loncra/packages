@@ -2,7 +2,6 @@ import {computed, ref, type Ref} from 'vue'
 import {
     AGENT_WORKSPACE_TYPE_VALUE,
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
-    type ExecutionChannel,
     type PluginPackageMetadata,
     type UserPluginInstallMetadata,
     type UserPluginInstallResponseBody,
@@ -12,7 +11,13 @@ import {
 import {type AgentConversationRecord, workspaceKind} from '../../conversation'
 import {PLUGIN_INSTALL_MODAL_VARIANT_VALUE} from "../constants.ts";
 import type {PluginModalCtx} from "../types.ts";
-import {getEnumValue, type IdNameValueMetadata, isEnumValue, YES_OR_NO_TYPE} from "@loncra/client";
+import {
+    getEnumValue,
+    type IdNameValueMetadata,
+    isEnumValue,
+    type NameValueEnumMetadata,
+    YES_OR_NO_TYPE
+} from "@loncra/client";
 
 export function usePluginInstallForm(options: {
     pluginType: string
@@ -23,12 +28,12 @@ export function usePluginInstallForm(options: {
     const {userInstalls, pluginType, constructInstallFormData, workspaces} = options
     const modalCtx = ref<PluginModalCtx>(createModalCtx(''))
 
-    const mergeWorkspaces = computed<IdNameValueMetadata<ExecutionChannel>[]>(() => {
+    const mergeWorkspaces = computed<IdNameValueMetadata<NameValueEnumMetadata<string> | string>[]>(() => {
         const userWorkspaceInstalls = userInstalls.value
             .filter(install => isEnumValue(install.install.scope, AI_SERVER_PLUGIN_INSTALL_SCOPE.SPECIFIED))
             .flatMap(s => (s.install as WorkspacePluginInstallEntity).workspaces ?? [])
 
-        const result:IdNameValueMetadata<ExecutionChannel>[] = workspaces.value
+        const result:IdNameValueMetadata<NameValueEnumMetadata<string> | string>[] = workspaces.value
             .filter(workspace => AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(workspace.type)))
             .map(workspace => ({
                 id:workspace.id as string,

@@ -184,6 +184,7 @@ const locale: Locale = {
         activeTool: 'Tool activation',
         executeTerminal: 'Terminal execution',
         listFiles: 'File list',
+        readFile:'Read file'
     },
     AgentChat: {
         welcomeTitle: 'Hello, I am Captain.J',

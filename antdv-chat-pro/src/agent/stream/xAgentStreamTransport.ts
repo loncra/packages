@@ -3,10 +3,11 @@ import {XRequest} from '@antdv-next/x-sdk'
 
 export function createXAgentStreamTransport(): AgentStreamTransport {
     return {
-        open(url, headers, handlers) {
-            const request = XRequest<Record<string, never>, { data?: string }>(url, {
+        open(url, headers, handlers,data?:unknown) {
+            const request = XRequest<Record<string, unknown>, { data?: string }>(url, {
                 manual: true,
                 headers,
+                params: data ?? {},
                 callbacks: {
                     onUpdate: (chunk) => {
                         if (chunk?.data != null) {

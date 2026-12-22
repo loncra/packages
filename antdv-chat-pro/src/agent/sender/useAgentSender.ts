@@ -39,6 +39,8 @@ import type {AgentHubPluginOverride} from "../hub/types.ts";
 import {executeStatusTag} from "@loncra/antdv-pro";
 import {AUTH_SERVER_OWNERSHIP} from "@loncra/client";
 import {ownershipIconOf} from "../hub/useOwnershipOptions.ts";
+import {workspaceKind} from "../conversation";
+import {workspaceSourceOfTruth} from "../conversation/useAgentConversations.ts";
 
 function blocksOf(slotConfig: SlotConfigType[]): unknown[] {
     const blocks: unknown[] = []
@@ -186,17 +188,16 @@ export function useAgentSender(options: {
             return
         }
         const node = target.conversation ?? target.workspace
-        const isLocal = node.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT
+        //const isLocal = node.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT
         node.loading = true
         const blocks = blocksOf(slotConfig)
         try {
             const result = await AgentService.chat({
-                channel: isLocal ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined,
+                sourceOfTruth:workspaceSourceOfTruth(target.workspace),
                 modelId: optionState.form.modelId,
                 type: optionState.form.type,
                 content: blocks,
-                agentConversationId: String(target.conversation?.id ?? target.workspace.id),
-                workspaceId: isLocal ? target.workspace.id : undefined,
+                agentConversationId: target.conversation?.id || target.workspace.id,
             })
             if (!result.data?.conversation) {
                 return
@@ -217,11 +218,9 @@ export function useAgentSender(options: {
         if (!node) {
             return
         }
-        const channel = node.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT
-            ? AI_SERVER_EXECUTION_CHANNEL.CLIENT
-            : undefined
+
         for (const run of getConversationRuns(node)) {
-            await AgentService.interrupt(String(run.key), channel)
+            await AgentService.interrupt(String(run.key), workspaceSourceOfTruth(target.workspace))
         }
         options.onCanceled()
     }

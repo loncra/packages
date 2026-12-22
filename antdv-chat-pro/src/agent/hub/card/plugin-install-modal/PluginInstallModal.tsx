@@ -3,7 +3,6 @@ import {Badge, type FormInstance, Modal, Space, Spin, Tabs} from 'antdv-next'
 import {fillLocale} from '@loncra/antdv'
 import {
     type BasicPluginWorkspaceMetadata,
-    type ExecutionChannel,
     type PluginInstallMetadata,
     type PluginInstallStatusMetadata,
     type UserPluginInstallResponseBody,
@@ -13,7 +12,12 @@ import {useLocale} from '../../../../_util/useLocale'
 import InstallModalFooter from './InstallModalFooter'
 import type {PluginAfterScopeSlotCtx, PluginInstallModalVariant, PluginWorkspaceExtraSlotCtx} from '../../types'
 import {PLUGIN_INSTALL_MODAL_VARIANT_VALUE} from "../../constants.ts";
-import {AUTH_SERVER_OWNERSHIP, getEnumValue, type IdNameValueMetadata} from "@loncra/client";
+import {
+    AUTH_SERVER_OWNERSHIP,
+    getEnumValue,
+    type IdNameValueMetadata,
+    type NameValueEnumMetadata
+} from "@loncra/client";
 import PluginInstallForm from "./PluginInstallForm.tsx";
 import {useOwnershipOptions} from "../../useOwnershipOptions.ts";
 import {usePluginInstallModal} from "./usePluginInstallModal.ts";
@@ -31,7 +35,7 @@ const PluginInstallModal = defineComponent({
         showAction:{type:Function as PropType<(form: UserPluginRequestBody) => boolean>},
         manageBadge: {type: Function as PropType<(form: UserPluginRequestBody) => boolean>},
         forms: {type: Object as PropType<UserPluginRequestBody[]>, required: true},
-        workspaces: {type: Array as PropType<IdNameValueMetadata<ExecutionChannel>[]>, default: () => []},
+        workspaces: {type: Array as PropType<IdNameValueMetadata<NameValueEnumMetadata<string> | string>[]>, default: () => []},
         preSubmitForm:{
             type:Function as PropType<(form: UserPluginRequestBody) => void>,
             default:undefined

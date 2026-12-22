@@ -23,8 +23,6 @@ export const AI_SERVER_EXECUTION_CHANNEL = {
     CLIENT: 'client',
 } as const
 
-export type ExecutionChannel = (typeof AI_SERVER_EXECUTION_CHANNEL)[keyof typeof AI_SERVER_EXECUTION_CHANNEL]
-
 export const AI_SERVER_AGENT_CHAT_TYPE = {
     ASK: 10,
     PLAN: 20,
@@ -107,13 +105,6 @@ export const AI_SERVER_API_KEY_MODE = {
     OAUTH: 20,
     NONE: 30,
 } as const
-
-/*export const AI_SERVER_PLUGIN_INSTALL_STATUS = {
-    PENDING: 10,
-    ACTIVATED: 20,
-    FAILURE: 99,
-} as const*/
-
 
 export const CHAT_BUBBLE_TYPE = {
     AI: 'ai',

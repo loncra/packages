@@ -22,6 +22,7 @@ import {
 import {getEnumValue} from '@loncra/client/commons'
 import {updateSessionMessage} from '../../session/write.ts'
 import {createXAgentStreamTransport} from './xAgentStreamTransport.ts'
+import {workspaceSourceOfTruth} from "../conversation/useAgentConversations.ts";
 
 const TOKEN_USAGE = AI_SERVER_AGENT_CONTENT_TYPE.TOKEN_USAGE
 
@@ -203,9 +204,13 @@ export function useAgentStream(options: {
         if (connections.has(assistantId) || !getStreamBubble(assistantId)) {
             return
         }
-        const channel = current.value?.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined
+
+        if (!current.value) {
+            return
+        }
+
         const connection = (options.transport ?? createXAgentStreamTransport()).open(
-            AgentService.buildStreamUrl(assistantId, loadHistory, channel),
+            AgentService.buildStreamUrl(assistantId, loadHistory),
             {
                 ...buildHeaders(),
                 Accept: 'text/event-stream',
@@ -218,6 +223,7 @@ export function useAgentStream(options: {
                     console.error(error)
                 },
             },
+            workspaceSourceOfTruth(current.value),
         )
         connections.set(assistantId, connection)
     }

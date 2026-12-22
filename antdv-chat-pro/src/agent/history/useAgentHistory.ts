@@ -2,8 +2,13 @@ import {type InjectionKey, nextTick, provide, type Ref} from 'vue'
 import {revealAnchor} from '../../history'
 import type {PageResult, RestResult} from '@loncra/client/commons'
 import {getEnumValue} from '@loncra/client/commons'
-import {type AgentMessageEntity, AgentService, AI_SERVER_EXECUTION_CHANNEL,} from '@loncra/client/ai'
-import {isWorkspaceConversation} from '../conversation/useAgentConversations'
+import {
+    type AgentConversationEntity,
+    type AgentMessageEntity,
+    AgentService,
+    AI_SERVER_EXECUTION_CHANNEL,
+} from '@loncra/client/ai'
+import {isWorkspaceConversation, workspaceSourceOfTruth} from '../conversation/useAgentConversations'
 import {
     appendMessages,
     applyHistoryPage,
@@ -21,10 +26,7 @@ export type HistoryBubble = ChatBubbleItem<TextBlock<string, unknown>>
 
 const FALLBACK_PAGE_SIZE = 10
 
-export interface AgentHistoryConversation {
-    id?: string
-    type?: unknown
-    metadata?: Record<string, unknown>
+export interface AgentHistoryConversation extends AgentConversationEntity{
     loading: boolean
     isOnFirstPage?: boolean
     isOnLastPage?: boolean
@@ -61,7 +63,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
             const result: RestResult<PageResult<AgentMessageEntity>> = await AgentService.histories(
                 {number, size: current.dataSource.size || FALLBACK_PAGE_SIZE},
                 String(current.id),
-                current.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined,
+                workspaceSourceOfTruth(current),
             )
             if (!result.data) {
                 return
@@ -101,7 +103,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
                 String(current.id),
                 messageId,
                 current.dataSource.size || FALLBACK_PAGE_SIZE,
-                current.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined,
+                workspaceSourceOfTruth(current),
             )
             if (result.data) {
                 await jumpToAnchorPage(messageId, result.data)

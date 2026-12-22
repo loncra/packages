@@ -6,7 +6,7 @@ import type {AgentConversationHost, AgentConversationRecord} from './conversatio
 import {useAgentConversations} from './conversation'
 import type {AgentChatTarget, AgentSession} from './types'
 import {isWorkspaceConversation} from './conversation/useAgentConversations'
-import type {useAgentHistory} from './history/useAgentHistory'
+import type {useAgentHistory} from './history'
 import {useFallbackTimeText} from '../_util/useTimeText'
 
 function nodeKey(item: { key?: string; id?: string }): string {

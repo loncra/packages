@@ -40,4 +40,7 @@ export const DEFAULT_PLUGIN:ToolCallPluginComponent[] = [{
     kind:'list_files',
     component:AgentListFileToolContent,
     localeKey:'listFiles'
+},{
+    kind:'read_file',
+    localeKey:'readFile'
 }]

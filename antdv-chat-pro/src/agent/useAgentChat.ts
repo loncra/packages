@@ -14,7 +14,6 @@ import {
     type AgentMessageEntity,
     type AgentStreamTransport,
     AI_SERVER_AGENT_CHAT_STATUS,
-    AI_SERVER_EXECUTION_CHANNEL,
     CHAT_BUBBLE_TYPE,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
@@ -24,7 +23,7 @@ import {useAgentChatSessions} from './useAgentChatSessions'
 import {getConversationRuns, useAgentStream} from './stream/useAgentStream'
 import {AGENT_RESUME_CONTEXT_KEY} from './bubble/useAgentAssistantContent'
 import {AGENT_CHAT_PANE, DEFAULT_PLUGINS} from './constants.ts'
-import {isWorkspaceConversation} from './conversation/useAgentConversations'
+import {isWorkspaceConversation, workspaceSourceOfTruth} from './conversation/useAgentConversations'
 import type {AgentChatSentPayload, AgentSenderExpose} from './sender'
 import type {AgentConversationHost} from './conversation'
 import type {AgentChatEmits, AgentSession, Self} from './types'
@@ -114,9 +113,7 @@ export function useAgentChat(
         if (!session) {
             return undefined
         }
-        return {
-            channel: session.metadata?.kind === AI_SERVER_EXECUTION_CHANNEL.CLIENT ? AI_SERVER_EXECUTION_CHANNEL.CLIENT : undefined,
-        }
+        return workspaceSourceOfTruth(session)
     })
 
     const history = useAgentHistory(current, {

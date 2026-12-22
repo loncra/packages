@@ -1,7 +1,6 @@
 import type {BasicIdMetadata, IdValueMetadata, NameValueEnumMetadata, StringIdEntity} from '../../commons'
 import type {McpPackageEntity} from './mcp.ts'
 import type {SkillPackageEntity} from './skill.ts'
-import type {ExecutionChannel} from '../enumerate.ts'
 
 export interface PluginInstallMetadata extends BasicIdMetadata<string> {
     packageId: number,
@@ -48,7 +47,7 @@ export interface UserPluginInstallResponseBody extends OrderUserPluginInstall{
     pluginPackage: McpPackageEntity | SkillPackageEntity
 }
 
-export interface BasicPluginWorkspaceMetadata extends IdValueMetadata<string, ExecutionChannel, AbstractUserPluginInstallSource>, PluginInstallStatusMetadata {
+export interface BasicPluginWorkspaceMetadata extends IdValueMetadata<string, NameValueEnumMetadata<string> | string, AbstractUserPluginInstallSource>, PluginInstallStatusMetadata {
 
 }
 

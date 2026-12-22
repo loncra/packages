@@ -11,5 +11,10 @@ export interface AgentStreamConnection {
 }
 
 export interface AgentStreamTransport {
-    open(url: string, headers: Record<string, string>, handlers: AgentStreamHandlers): AgentStreamConnection
+    open(
+        url: string,
+        headers: Record<string, string>,
+        handlers: AgentStreamHandlers,
+        data?: unknown,
+    ): AgentStreamConnection
 }

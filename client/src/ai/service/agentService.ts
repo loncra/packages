@@ -14,13 +14,8 @@ import type {
     AgentConversationEntity,
     AgentMessageEntity,
     AgentResumeRequestBody,
+    SourceOfTruthMetadata,
 } from '../domain/agent.ts'
-import {AI_SERVER_EXECUTION_CHANNEL, type ExecutionChannel} from '../enumerate.ts'
-
-/*const OWNERSHIP_PARAM_NAME: Record<number, string> = {
-  [AUTH_SERVER_OWNERSHIP.USER]: 'USER',
-  [AUTH_SERVER_OWNERSHIP.ENTERPRISE]: 'ENTERPRISE',
-}*/
 
 export class AgentService {
     static get BASE_URL(): string {
@@ -45,10 +40,9 @@ export class AgentService {
 
     static buildStreamUrl(
         assistantMessageId: string,
-        loadHistory: boolean,
-        channel: ExecutionChannel = AI_SERVER_EXECUTION_CHANNEL.CLOUD,
+        loadHistory: boolean
     ): string {
-        return `${AgentService.STREAM_URL}/${assistantMessageId}?loadHistory=${loadHistory}&channel=${channel}`
+        return `${AgentService.STREAM_URL}/${assistantMessageId}?loadHistory=${loadHistory}`
     }
 
     static get HISTORY_URL(): string {
@@ -73,7 +67,7 @@ export class AgentService {
         })
     }
 
-    static deleteConversation(bodies: IdValueMetadata<string, ExecutionChannel>[]): Promise<RestResult<void>> {
+    static deleteConversation(bodies: IdValueMetadata<string, SourceOfTruthMetadata>[]): Promise<RestResult<void>> {
         return http().request({
             url: AgentService.CONVERSATION_URL,
             method: 'DELETE',
@@ -84,36 +78,25 @@ export class AgentService {
 
     static saveConversation(
         entity: AgentConversationEntity,
-        //channel: ExecutionChannel = AI_SERVER_EXECUTION_CHANNEL.CLOUD,
-        //ownership?: number,
     ): Promise<RestResult<string>> {
         return http().request({
             url: AgentService.CONVERSATION_URL/* + "/" + channel*/,
             method: 'PUT',
             data: entity,
-            bodyType: 'json',
-            //params: ownership == null ? undefined : {ownership: ownership},
+            bodyType: 'json'
         })
     }
 
     static histories(
         request: PageRequest,
         conversationId: string,
-        channel: ExecutionChannel = AI_SERVER_EXECUTION_CHANNEL.CLOUD,
+        sourceOfTruth:SourceOfTruthMetadata,
     ): Promise<RestResult<PageResult<AgentMessageEntity>>> {
         return http().request({
             url: AgentService.HISTORY_URL + '/' + conversationId,
             method: 'POST',
-            data: formUrlEncoded({...request, channel} as Record<string, unknown>),
-            bodyType: 'form',
-        })
-    }
-
-    static deleteMessage(ids: number[]): Promise<RestResult<void>> {
-        return http().request({
-            url: AgentService.MESSAGE_URL,
-            method: 'DELETE',
-            params: formUrlEncoded({ids}),
+            params: formUrlEncoded(request),
+            data: sourceOfTruth
         })
     }
 
@@ -121,20 +104,12 @@ export class AgentService {
         conversationId: string,
         messageId: string,
         size: number,
-        channel: ExecutionChannel = AI_SERVER_EXECUTION_CHANNEL.CLOUD,
+        sourceOfTruth:SourceOfTruthMetadata,
     ): Promise<RestResult<number>> {
         return http().request({
-            url:
-                AgentService.MESSAGE_POSITIONING_PAGE_NUMBER_URL +
-                '/' +
-                conversationId +
-                '/' +
-                messageId +
-                '/' +
-                size +
-                '?channel=' +
-                channel,
-            method: 'GET',
+            url: AgentService.MESSAGE_POSITIONING_PAGE_NUMBER_URL + '/' + conversationId + '/' + messageId + '/' + size,
+            data:sourceOfTruth,
+            method: 'POST',
         })
     }
 
@@ -142,7 +117,7 @@ export class AgentService {
         return http().request({
             url: AgentService.CHAT_URL,
             method: 'POST',
-            data: {...body, channel: body.channel ?? AI_SERVER_EXECUTION_CHANNEL.CLOUD},
+            data: body,
             bodyType: 'json',
         })
     }
@@ -151,16 +126,16 @@ export class AgentService {
         return http().request({
             url: AgentService.CHAT_URL,
             method: 'PUT',
-            data: {...body, channel: body.channel ?? AI_SERVER_EXECUTION_CHANNEL.CLOUD},
+            data: body,
             bodyType: 'json',
         })
     }
 
-    static interrupt(assistantMessageId: string, channel: ExecutionChannel = AI_SERVER_EXECUTION_CHANNEL.CLOUD): Promise<RestResult<AgentChatBasicResponseBody>> {
+    static interrupt(assistantMessageId: string, sourceOfTruth:SourceOfTruthMetadata): Promise<RestResult<AgentChatBasicResponseBody>> {
         return http().request({
             url: AgentService.CHAT_URL + '/' + assistantMessageId,
             method: 'DELETE',
-            params: formUrlEncoded({channel}),
+            data: sourceOfTruth,
         })
     }
 }

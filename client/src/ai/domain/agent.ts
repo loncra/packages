@@ -1,5 +1,5 @@
 import type {NameValueEnumMetadata, ObjectWriteResult, StringIdEntity} from '../../commons'
-import type {ExecutionChannel} from '../enumerate.ts'
+import {AI_SERVER_EXECUTION_CHANNEL} from '../enumerate.ts'
 import type {ModelSettingMetadata} from './modelSetting.ts'
 
 export interface AgentConversationEntity extends StringIdEntity {
@@ -33,15 +33,19 @@ export interface AgentMessageEntity extends StringIdEntity {
     content: any
 }
 
+export interface SourceOfTruthMetadata {
+    ownership: NameValueEnumMetadata<number> | number
+    channel: NameValueEnumMetadata<string> | string
+}
+
 export interface AgentChatRequestBody {
-    channel?: ExecutionChannel
+    sourceOfTruth: SourceOfTruthMetadata
     modelId?: number
     type: number
     content: any
     attachment?: ObjectWriteResult[]
     metadata?: Record<string, unknown>
     agentConversationId?: string
-    workspaceId?: string
 }
 
 export interface ConfirmResult {
@@ -50,7 +54,7 @@ export interface ConfirmResult {
 }
 
 export interface AgentResumeRequestBody {
-    channel?: ExecutionChannel
+    sourceOfTruth: SourceOfTruthMetadata
     assistantMessageId: string
     confirmResults: ConfirmResult[]
 }

@@ -2,11 +2,10 @@ import {computed, defineComponent, h, onMounted, type PropType, ref, type SlotsT
 import {
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
     type BasicPluginWorkspaceMetadata,
-    type ExecutionChannel,
     getEnumValue,
     type IdNameValueMetadata,
     type IdValueMetadata,
-    isEnumValue,
+    isEnumValue, type NameValueEnumMetadata,
     type PluginInstallStatusMetadata,
     type UserPluginRequestBody,
     YES_OR_NO_TYPE
@@ -33,7 +32,7 @@ import {useConfig} from "antdv-next/config-provider/context";
 const PluginInstallForm = defineComponent({
     name: 'LAgentHubPluginInstallForm',
     props: {
-        workspaces: {type: Array as PropType<IdNameValueMetadata<ExecutionChannel>[]>, required: true},
+        workspaces: {type: Array as PropType<IdNameValueMetadata<NameValueEnumMetadata<string> | string>[]>, required: true},
         form: {type: Object as PropType<UserPluginRequestBody>, required: true},
         showOwnership:{type:Boolean, default:true},
         showAction:{type:Function as PropType<(form: UserPluginRequestBody) => boolean>},

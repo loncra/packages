@@ -1,14 +1,13 @@
 import {ref, type Ref} from 'vue'
 import useApp from 'antdv-next/dist/app/useApp'
-import {findFirstTreeNode, getEnumValue, isEnumValue} from '@loncra/client/commons'
+import {findFirstTreeNode, getEnumValue, isEnumValue, type NameValueEnumMetadata} from '@loncra/client/commons'
 import {useLocale} from '../../_util/useLocale'
 import {
     AGENT_WORKSPACE_METADATA_KIND,
     AGENT_WORKSPACE_TYPE_VALUE,
     AgentService,
     AI_SERVER_AGENT_CONVERSATION_TYPE,
-    AI_SERVER_EXECUTION_CHANNEL,
-    type ExecutionChannel,
+    AI_SERVER_EXECUTION_CHANNEL, type SourceOfTruthMetadata,
 } from '@loncra/client/ai'
 import type {AgentConversationHost, AgentConversationMenuKey, AgentConversationRecord} from './types'
 
@@ -38,9 +37,16 @@ export function isCustomizeWorkspace(type: number): boolean {
     return isEnumValue(type, AI_SERVER_AGENT_CONVERSATION_TYPE.CUSTOMIZE_WORKSPACE)
 }
 
-export function workspaceKind(item: AgentConversationRecord): ExecutionChannel {
+export function workspaceKind(item: AgentConversationRecord): NameValueEnumMetadata<string> | string {
     const kind = (item.metadata as Record<string, unknown> | undefined)?.[AGENT_WORKSPACE_METADATA_KIND]
-    return getEnumValue(kind) as ExecutionChannel
+    return getEnumValue(kind) as string
+}
+
+export function workspaceSourceOfTruth(item: AgentConversationRecord): SourceOfTruthMetadata {
+    return {
+        channel: workspaceKind(item),
+        ownership: getEnumValue(item.ownership),
+    }
 }
 
 export function agentMenuKeys(type: number): AgentConversationMenuKey[] {
@@ -98,7 +104,7 @@ export function useAgentConversations<T extends AgentConversationRecord>(
                 return
             }
             const result = await AgentService.deleteConversation(
-                [{id:item.id, value:workspaceKind(item)}]
+                [{id:item.id, value:workspaceSourceOfTruth(item)}]
             )
             message.success(result.message ?? '')
             await load()

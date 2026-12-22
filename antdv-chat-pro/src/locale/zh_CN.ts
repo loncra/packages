@@ -219,7 +219,8 @@ const locale: Locale = {
         webMap:'站点结构查询',
         activeTool:'工具激活',
         executeTerminal:'执行终端',
-        listFiles:'文件列表'
+        listFiles:'文件列表',
+        readFile:'读取文件内容'
     }
 }
 
