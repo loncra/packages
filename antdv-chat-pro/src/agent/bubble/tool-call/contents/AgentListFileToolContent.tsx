@@ -3,6 +3,7 @@ import {classNames} from "@loncra/antdv";
 import type {ListFileItem} from "../types.ts";
 import {Space, Tag} from "antdv-next";
 import {FileOutlined, FolderOutlined} from "@antdv-next/icons";
+import AgentMarkdownToolContent from "./AgentMarkdownToolContent.tsx";
 
 function decodeToolOutput(output: string): string {
     let data = output.trim()
@@ -80,21 +81,23 @@ const AgentListFileToolContent = defineComponent({
         const items = parseListFileResult(props.output)
 
         return () => (
-            <div class={classNames(props.hashId, props.cssVarCls, `${props.prefixCls}-scroll-tall`)}>
-                <Space direction="vertical">
-                    {items.map((result) => (
-                        <Tag
-                            variant="outlined"
-                            color={result.type === 'FILE' ? 'success' : 'warning'}
-                            v-slots={{
-                                icon: () => result.type === 'FILE' ? <FileOutlined/> : <FolderOutlined/>,
-                            }}
-                        >
-                            {result.name}
-                        </Tag>
-                    ))}
-                </Space>
-            </div>
+            items.length > 0 ?
+                <div class={classNames(props.hashId, props.cssVarCls, `${props.prefixCls}-scroll-tall`)}>
+                    <Space direction="vertical">
+                        {items.map((result) => (
+                            <Tag
+                                variant="outlined"
+                                color={result.type === 'FILE' ? 'success' : 'warning'}
+                                v-slots={{
+                                    icon: () => result.type === 'FILE' ? <FileOutlined/> : <FolderOutlined/>,
+                                }}
+                            >
+                                {result.name}
+                            </Tag>
+                        ))}
+                    </Space>
+                </div>
+                : <AgentMarkdownToolContent {...props}/>
         )
     }
 })

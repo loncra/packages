@@ -19,7 +19,7 @@ const AgentNormalizeCliToolContent = defineComponent({
         cssVarCls: String,
     },
     setup(props) {
-        const output = eval(props.output).replace(/\r\n?/g, '\n').trim()
+        const output = props.output.replace(/\r\n?/g, '\n').trim()
         return () => (
             <div class={classNames(props.hashId, props.cssVarCls, `${props.prefixCls}-scroll-tall`)}>
                 <Markdown

@@ -1,5 +1,5 @@
 import {computed, defineComponent, h, type PropType} from 'vue'
-import {Alert, Button, Card, Flex, Space, Typography} from 'antdv-next'
+import {Alert, Button, Card, Empty, Flex, Space, Typography} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {classNames} from '@loncra/antdv'
 import {ThoughtChain} from '@antdv-next/x'
@@ -126,11 +126,14 @@ const AgentToolCallCard = defineComponent({
                 hashId: hashId.value,
                 cssVarCls: cssVarCls.value,
             }
-            if (item.data.resultState !== 'success') {
+            if (item.data.resultState === 'error') {
                 return <Alert type="error" title={item.data.outputText || ''} showIcon />
             }
+            if (!item.data.outputText) {
+                return <Empty />
+            }
             const renderer = plugins.value.find(s => s.kind === item.data.name)
-            if (!renderer || !renderer.component) {
+            if (!renderer?.component) {
                 return <AgentMarkdownToolContent output={item.data.outputText || ''} {...shared}/>
             }
             return h(renderer.component, {output: item.data.outputText || '', ...shared})

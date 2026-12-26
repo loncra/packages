@@ -27,7 +27,7 @@ export class AgentService {
     }
 
     static get MESSAGE_URL(): string {
-        return AgentService.BASE_URL + '/agent/message'
+        return AgentService.CONVERSATION_URL + '/message'
     }
 
     static get CHAT_URL(): string {
