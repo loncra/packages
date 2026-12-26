@@ -134,7 +134,7 @@ const AgentBubbleFooter = defineComponent({
             )
         }
 
-        function renderUserFooter(item: AgentChatBubble) {
+        /*function renderUserFooter(item: AgentChatBubble) {
             if (item.role !== CHAT_BUBBLE_TYPE.USER) {
                 return null
             }
@@ -156,14 +156,14 @@ const AgentBubbleFooter = defineComponent({
                     </Tag>
                 </Space>
             )
-        }
+        }*/
 
         return () => {
             const item = props.item
             if (item.role === CHAT_BUBBLE_TYPE.AI) {
                 return renderAiFooter(item)
             }
-            return renderUserFooter(item)
+            return null//renderUserFooter(item)
         }
     },
 })
