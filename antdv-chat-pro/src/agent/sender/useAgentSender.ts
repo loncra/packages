@@ -197,7 +197,7 @@ export function useAgentSender(options: {
                 modelId: optionState.form.modelId,
                 type: optionState.form.type,
                 content: blocks,
-                agentConversationId: target.conversation?.id || target.workspace.id,
+                conversationId: target.conversation?.id || target.workspace.id,
             })
             if (!result.data?.conversation) {
                 return
@@ -219,8 +219,8 @@ export function useAgentSender(options: {
             return
         }
 
-        for (const run of getConversationRuns(node)) {
-            await AgentService.interrupt(String(run.key), workspaceSourceOfTruth(target.workspace))
+        if (getConversationRuns(node).length) {
+            await AgentService.interrupt(String(node.id), workspaceSourceOfTruth(target.workspace))
         }
         options.onCanceled()
     }

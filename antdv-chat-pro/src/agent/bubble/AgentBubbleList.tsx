@@ -2,17 +2,18 @@ import {defineComponent, inject, type PropType, ref} from 'vue'
 import type {RoleType} from '@antdv-next/x/dist/bubble/interface'
 import {UserAvatar} from '@loncra/antdv-pro'
 import type {PlatformUser, UserMetadata} from '@loncra/client/auth'
-import {getEnumValue} from '@loncra/client/commons'
+import {getEnumName, getEnumValue} from '@loncra/client/commons'
 import {CHAT_BUBBLE_TYPE, STREAM_RUNNING_STATUS_VALUE} from '@loncra/client/ai'
 import BubbleList from '../../bubble-list/BubbleList'
-import {createBubbleListExpose} from '../../bubble-list/createBubbleListExpose'
-import {DEFAULT_BUBBLE_LIST_ROLE} from '../../bubble-list/useBubbleList'
-import type {BubbleListExpose, BubbleListItem, BubbleSession} from '../../bubble-list/types'
+import {createBubbleListExpose} from '../../bubble-list'
+import {DEFAULT_BUBBLE_LIST_ROLE} from '../../bubble-list'
+import type {BubbleListExpose, BubbleListItem, BubbleSession} from '../../bubble-list'
 import AgentAssistantContent from './AgentAssistantContent'
 import AgentBubbleFooter from './AgentBubbleFooter'
 import AgentUserContent from './AgentUserContent'
 import {AGENT_HISTORY_KEY} from '../history/useAgentHistory'
 import type {AgentAssistantItem, AgentBubbleFooterItem} from './types'
+import {Alert} from "antdv-next";
 
 function isLoading(item: BubbleListItem): boolean {
     if (!('status' in item)) {
@@ -75,10 +76,16 @@ const AgentBubbleList = defineComponent({
                     },
                     contentRender: ({item}: { item: BubbleListItem }) => {
                         if (item.role === CHAT_BUBBLE_TYPE.AI) {
-                            return (
+                            return item.content.length > 0 ? (
                                 <AgentAssistantContent
                                     item={item as unknown as AgentAssistantItem}
                                     onResume={(id: string) => emit('resume', id)}
+                                />
+                            ) : (
+                                <Alert
+                                    type="warning"
+                                    showIcon
+                                    message={props.session.status == null ? '' : getEnumName(props.session.status)}
                                 />
                             )
                         }

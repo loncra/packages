@@ -139,7 +139,6 @@ const AgentChat = defineComponent({
                                                             plugins={chat.plugins}
                                                             installs={props.installs}
                                                             onSent={chat.applyChatResult}
-                                                            onCanceled={() => chat.stream.disconnectIfRunning()}
                                                         />
                                                     </div>
                                                 : null

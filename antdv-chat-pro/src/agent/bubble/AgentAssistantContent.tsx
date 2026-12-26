@@ -32,12 +32,11 @@ const AgentAssistantContent = defineComponent({
             clickToolConfirmed,
             clickAllToolConfirmed,
             toolCallExpandedState,
-            groupedBlocks,
-            hasContent,
+            groupedBlocks
         } = useAgentAssistantContent(props.item, (id) => props.onResume(id))
 
         return () => {
-            if (hasContent()) {
+            if (props.item.content.length > 0) {
                 return (
                     <div class={classNames(prefixCls.value, hashId.value, cssVarCls.value)}>
                         <Flex vertical gap="small">
@@ -74,18 +73,19 @@ const AgentAssistantContent = defineComponent({
             if (props.item.status != null && STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(props.item.status))) {
                 return (
                     <span class="antd-bubble-dot">
-            <i class="antd-bubble-dot-item"/>
-            <i class="antd-bubble-dot-item"/>
-            <i class="antd-bubble-dot-item"/>
-          </span>
+                        <i class="antd-bubble-dot-item"/>
+                        <i class="antd-bubble-dot-item"/>
+                        <i class="antd-bubble-dot-item"/>
+                    </span>
                 )
             }
             return (
-                <Alert
+                /*<Alert
                     type="warning"
                     showIcon
                     message={props.item.status == null ? '' : getEnumName(props.item.status)}
-                />
+                />*/
+                <div />
             )
         }
     },

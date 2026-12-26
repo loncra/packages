@@ -193,17 +193,15 @@ export function useAgentAssistantContent(
         void resumeIfAllDecided(previous)
     }
 
-    function hasContent() {
+    /*function hasContent() {
         return item.content.length > 0
-    }
+    }*/
 
     return {
         clickToolConfirmed,
         clickAllToolConfirmed,
         toolCallExpandedState,
         groupedBlocks,
-        hasContent,
-        toThoughtChainItem,
         toggleToolCallExpanded,
     }
 }

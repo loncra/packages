@@ -7,13 +7,13 @@ import {
     ResourceServerService,
     type RestResult,
     SYSTEM_ENUM_TYPE,
-    SYSTEM_MODULE_NAME
+    SYSTEM_MODULE_NAME,
+    EXECUTE_STATUS_TYPE,
 } from '@loncra/client/commons'
 import {
     type AgentChatResponseBody,
     type AgentMessageEntity,
     type AgentStreamTransport,
-    AI_SERVER_AGENT_CHAT_STATUS,
     CHAT_BUBBLE_TYPE,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
@@ -41,18 +41,18 @@ function buildChatMessages(
         type: data.conversation.lastChatType!,
         id: data.userMessageId,
         content: blocks,
-        status: AI_SERVER_AGENT_CHAT_STATUS.READY,
+        status: EXECUTE_STATUS_TYPE.SUCCESS,
         role: CHAT_BUBBLE_TYPE.USER,
-        agentConversationId: conversationId,
+        conversationId,
     }
     const assistantMessage: AgentMessageEntity = {
         id: data.assistantMessageId,
         content: [],
         model: data.conversation.lastModel!,
         type: data.conversation.lastChatType!,
-        status: AI_SERVER_AGENT_CHAT_STATUS.READY,
+        status: EXECUTE_STATUS_TYPE.PROCESSING,
         role: CHAT_BUBBLE_TYPE.AI,
-        agentConversationId: conversationId,
+        conversationId,
         parentId: data.userMessageId,
     }
     return {user: userMessage, assistant: assistantMessage}
@@ -179,6 +179,9 @@ export function useAgentChat(
             await openReturned(payload)
             return
         }
+        session.status = data.conversation.status
+        session.lastModel = data.conversation.lastModel
+        session.lastChatType = data.conversation.lastChatType
         const conversationId = String(session.id)
         const {user: userMessage, assistant: assistantMessage} = buildChatMessages(data, blocks, conversationId)
         appendMessages(userMessage, CHAT_BUBBLE_TYPE.USER, session.dataSource.elements, true)

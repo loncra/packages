@@ -67,9 +67,9 @@ const self = {
       `api.refresh` 供宿主动作完成后刷新会话树。
 - **发送与停止（sender 内聚）**：`AgentSender` 内部完成转块（指令 slot 抽成 `prefix` / `slotKind: 'instruction'` 块）与
   `AgentService.chat` 请求，成功后自行清空草稿，再以 `sent` 事件把响应交给 `AgentChat` 编排展示（会话树落位 / 气泡写入 /
-  滚动 / SSE 重连）；`canceled` 事件对应停止（interrupt 全部运行中 run）。当前发送目标由 `target`（`AgentChatTarget`：
-  `workspace` 恒有 + `conversation` 可空）描述——工作空间直聊时 `conversation` 为空，`agentConversationId` 用工作空间 id
-  ，后端在该空间下新建会话并随响应落树；停止与运行态（`conversation.loading` 或存在 READY / RUNNING 态 AI 气泡）都从
+  滚动 / SSE 重连）；`canceled` 事件对应停止（interrupt 当前会话）。停止后继续收 SSE，直到流结束；切会话或卸载页面时再断开连接。当前发送目标由 `target`（`AgentChatTarget`：
+  `workspace` 恒有 + `conversation` 可空）描述——工作空间直聊时 `conversation` 为空，`conversationId` 用工作空间 id
+  ，后端在该空间下新建会话并随响应落树；停止与运行态（`conversation.loading` 或存在 Processing 态 AI 气泡）都从
   target 上的共享会话对象推导。
 - **指令芯片**：候选来自 `installs` 的过滤结果（targetType 为 MCP 或 SKILL、已激活、有 package、USER 装配或匹配当前工作区的
   ORG 装）。触发前缀固定 `PLUGIN_TRIGGER = '/'`（`agent/constants.ts`），菜单项 key 为 `group:id`。

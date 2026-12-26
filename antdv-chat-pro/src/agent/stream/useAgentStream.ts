@@ -6,21 +6,22 @@ import type {
     AgentStatusChangeSse,
     AgentTokenUsageContent,
     BlockDeltaContentMetadata,
+    CustomizeContentMetadata,
     GenerateConversationName
 } from '../types.ts'
 import type {AgentStreamConnection, AgentStreamTransport} from '@loncra/client/ai'
 import {
     AgentService,
     AI_SERVER_AGENT_BLOCK_STATUS,
+    AI_SERVER_AGENT_CHAT_STATUS,
     AI_SERVER_AGENT_CONTENT_TYPE,
-    AI_SERVER_EXECUTION_CHANNEL,
     CHAT_BUBBLE_TYPE,
     STREAM_APPEND_TYPES,
     STREAM_RUNNING_STATUS_VALUE,
     UPDATE_CONVERSATION_TYPES,
 } from '@loncra/client/ai'
-import {getEnumValue} from '@loncra/client/commons'
-import {updateSessionMessage} from '../../session/write.ts'
+import {EXECUTE_STATUS_TYPE, getEnumValue} from '@loncra/client/commons'
+import {updateSessionMessage} from '../../session'
 import {createXAgentStreamTransport} from './xAgentStreamTransport.ts'
 import {workspaceSourceOfTruth} from "../conversation/useAgentConversations.ts";
 
@@ -116,6 +117,8 @@ export function useAgentStream(options: {
                 updateConversation(sseData)
             } else if (TOKEN_USAGE === sseData.type) {
                 updateTokenUsage(sseData as AgentTokenUsageContent)
+            } else if (sseData.type === AI_SERVER_AGENT_CONTENT_TYPE.STREAM_STOP) {
+                updateAssistantExecuteStatus(sseData as CustomizeContentMetadata)
             }
         })
     }
@@ -156,11 +159,19 @@ export function useAgentStream(options: {
             if (status === undefined) {
                 return
             }
-            updateSessionMessage(active.dataSource.elements, String(sse.assistantMessageId), (element) => {
+            const assistantStatus = assistantExecuteStatusFromConversation(status)
+            if (assistantStatus === undefined) {
+                return
+            }
+            const assistantId = sse.assistantMessageId || String(getConversationRuns(active)[0]?.id ?? '')
+            if (!assistantId) {
+                return
+            }
+            updateSessionMessage(active.dataSource.elements, assistantId, (element) => {
                 if (!('status' in element)) {
                     return
                 }
-                element.status = status
+                element.status = assistantStatus
             })
         } else if (sse.type === AI_SERVER_AGENT_CONTENT_TYPE.GENERATE_CONVERSATION_NAME) {
             active.name = getEnumValue((sse as GenerateConversationName).metadata.name)
@@ -200,6 +211,50 @@ export function useAgentStream(options: {
         }
     }
 
+    function assistantExecuteStatusFromConversation(status: number): number | undefined {
+        if (status === AI_SERVER_AGENT_CHAT_STATUS.COMPLETED || status === AI_SERVER_AGENT_CHAT_STATUS.STOPPED) {
+            return EXECUTE_STATUS_TYPE.SUCCESS
+        }
+        if (status === AI_SERVER_AGENT_CHAT_STATUS.FAILED) {
+            return EXECUTE_STATUS_TYPE.FAILURE
+        }
+        if (
+            status === AI_SERVER_AGENT_CHAT_STATUS.RUNNING
+            || status === AI_SERVER_AGENT_CHAT_STATUS.REQUEST_STOP
+            || status === AI_SERVER_AGENT_CHAT_STATUS.READY
+        ) {
+            return EXECUTE_STATUS_TYPE.PROCESSING
+        }
+        return undefined
+    }
+
+    function updateAssistantExecuteStatus(sse: CustomizeContentMetadata): void {
+        const status = sse.metadata?.status
+        if (status == null) {
+            return
+        }
+        const value = getEnumValue(status as number)
+        if (
+            value !== EXECUTE_STATUS_TYPE.PENDING
+            && value !== EXECUTE_STATUS_TYPE.PROCESSING
+            && value !== EXECUTE_STATUS_TYPE.SUCCESS
+            && value !== EXECUTE_STATUS_TYPE.IGNORE
+            && value !== EXECUTE_STATUS_TYPE.FAILURE
+        ) {
+            return
+        }
+        const active = current.value
+        if (!active) {
+            return
+        }
+        updateSessionMessage(active.dataSource.elements, String(sse.assistantMessageId), (element) => {
+            if (!('status' in element)) {
+                return
+            }
+            element.status = status as number
+        })
+    }
+
     function connect(assistantId: string, loadHistory: boolean = true): void {
         if (connections.has(assistantId) || !getStreamBubble(assistantId)) {
             return
@@ -210,7 +265,7 @@ export function useAgentStream(options: {
         }
 
         const connection = (options.transport ?? createXAgentStreamTransport()).open(
-            AgentService.buildStreamUrl(assistantId, loadHistory),
+            AgentService.buildStreamUrl(String(current.value.id), loadHistory),
             {
                 ...buildHeaders(),
                 Accept: 'text/event-stream',

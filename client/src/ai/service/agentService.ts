@@ -39,10 +39,10 @@ export class AgentService {
     }
 
     static buildStreamUrl(
-        assistantMessageId: string,
+        conversationId: string,
         loadHistory: boolean
     ): string {
-        return `${AgentService.STREAM_URL}/${assistantMessageId}?loadHistory=${loadHistory}`
+        return `${AgentService.STREAM_URL}/${conversationId}?loadHistory=${loadHistory}`
     }
 
     static get HISTORY_URL(): string {
@@ -131,9 +131,9 @@ export class AgentService {
         })
     }
 
-    static interrupt(assistantMessageId: string, sourceOfTruth:SourceOfTruthMetadata): Promise<RestResult<AgentChatBasicResponseBody>> {
+    static interrupt(conversationId: string, sourceOfTruth:SourceOfTruthMetadata): Promise<RestResult<AgentChatBasicResponseBody>> {
         return http().request({
-            url: AgentService.CHAT_URL + '/' + assistantMessageId,
+            url: AgentService.CHAT_URL + '/' + conversationId,
             method: 'DELETE',
             data: sourceOfTruth,
         })

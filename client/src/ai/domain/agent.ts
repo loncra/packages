@@ -21,7 +21,7 @@ export interface AgentConversationEntity extends StringIdEntity {
 export interface AgentMessageEntity extends StringIdEntity {
     version?: number
     role: NameValueEnumMetadata<string> | string
-    agentConversationId: string
+    conversationId: string
     status: NameValueEnumMetadata<number> | number
     parentId?: string
     model: ModelSettingMetadata
@@ -45,7 +45,7 @@ export interface AgentChatRequestBody {
     content: any
     attachment?: ObjectWriteResult[]
     metadata?: Record<string, unknown>
-    agentConversationId?: string
+    conversationId?: string
 }
 
 export interface ConfirmResult {
@@ -62,6 +62,7 @@ export interface AgentResumeRequestBody {
 export interface AgentChatBasicResponseBody {
     userMessageId: string
     assistantMessageId: string
+    status?: NameValueEnumMetadata<number> | number
 }
 
 export interface AgentChatResponseBody extends AgentChatBasicResponseBody {
