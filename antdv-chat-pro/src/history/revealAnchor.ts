@@ -1,5 +1,5 @@
 import {nextTick} from 'vue'
-import {type ChatBubbleItem, locateAnchor, type TextBlock, textBubble,} from '@loncra/chat-core'
+import {locateAnchor, textBubble} from '@loncra/chat-core'
 import {CHAT_BUBBLE_TYPE} from '@loncra/client/ai'
 
 /**
@@ -7,7 +7,7 @@ import {CHAT_BUBBLE_TYPE} from '@loncra/client/ai'
  * IM 与 Agent 的跳转都走这里。
  */
 export async function revealAnchor(
-    elements: ChatBubbleItem<TextBlock<string, unknown>>[],
+    elements: Array<{ key: string | number; creationTime?: number }>,
     messageId: string | number,
     systemMessage: string | undefined,
     now: number,

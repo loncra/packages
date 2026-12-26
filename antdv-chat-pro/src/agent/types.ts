@@ -10,6 +10,8 @@ import type {HistoryBubble} from './history/useAgentHistory'
 
 export interface AgentSession extends AgentConversationRecord {
     loading: boolean
+    isOnFirstPage?: boolean
+    isOnLastPage?: boolean
     dataSource: PageResult<HistoryBubble>
 }
 

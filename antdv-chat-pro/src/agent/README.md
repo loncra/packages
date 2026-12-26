@@ -122,9 +122,11 @@ const self = {
 
 | 参数       | 说明                               | 类型                        | 默认值 | 版本 |
 |------------|------------------------------------|-----------------------------|--------|------|
-| （继承）   | 会话实体字段                       | `AgentConversationEntity`   | -      | -    |
-| loading    | 会话加载中                         | `boolean`                   | -      | -    |
-| dataSource | 历史消息分页数据，流式增量由此写回 | `PageResult<HistoryBubble>` | -      | -    |
+| （继承）        | 会话实体字段，含会话聊天状态 `status`                         | `AgentConversationEntity`   | -      | -    |
+| loading         | 会话加载中                                                   | `boolean`                   | -      | -    |
+| isOnFirstPage   | 历史是否已到最新一页                                         | `boolean`                   | -      | -    |
+| isOnLastPage    | 历史是否已到最旧一页                                         | `boolean`                   | -      | -    |
+| dataSource      | 历史消息分页数据，流式增量由此写回；消息行是 `AgentChatBubble`，系统行没有执行状态 | `PageResult<HistoryBubble>` | -      | -    |
 
 ### AgentChatTarget {#agentchattarget}
 

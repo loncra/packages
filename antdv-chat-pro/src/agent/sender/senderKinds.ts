@@ -5,6 +5,7 @@ import type {InstructionItem} from '@loncra/antdv-chat'
 import type {AgentConversationRecord} from '../conversation'
 import {isDefaultWorkspace} from '../conversation'
 import type {AgentSession} from '../types'
+import {isAgentChatBubble} from '../history/useAgentHistory'
 import {catalogItemKey} from "./agentMenus.tsx";
 
 export function filterInstruction(keyword: string, dataSource: InstructionItem[]): InstructionItem[] {
@@ -33,14 +34,10 @@ export function runningSession(session: AgentSession | undefined): boolean {
         return false
     }
     return session.dataSource.elements.some((item) => {
-        if (item.role !== CHAT_BUBBLE_TYPE.AI) {
+        if (!isAgentChatBubble(item) || item.role !== CHAT_BUBBLE_TYPE.AI) {
             return false
         }
-        const status = (item as { status?: unknown }).status
-        if (status == null) {
-            return false
-        }
-        return STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(status as number))
+        return STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(item.status as number))
     })
 }
 

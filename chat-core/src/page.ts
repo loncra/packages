@@ -4,8 +4,6 @@
  * 请求、角色、插到头还是尾仍由调用方决定。
  */
 import type {PageResult} from '@loncra/client/commons'
-import type {ChatBubbleItem} from './session.ts'
-import type {TextBlock} from './content.ts'
 
 export type PageDirection = 'next' | 'previous'
 
@@ -101,7 +99,7 @@ export function openPageEdges(session: { isOnFirstPage?: boolean; isOnLastPage?:
  * 在已加载的气泡里找锚点。找不到就用第一条的 key。
  * hint 有值时插在锚点前面。
  */
-export function locateAnchor<T extends ChatBubbleItem<TextBlock<string, unknown>>>(
+export function locateAnchor<T extends { key: string | number; creationTime?: number }>(
     elements: T[],
     messageId: string | number,
     hint?: T,

@@ -89,22 +89,25 @@ export interface ActiveChatSession<
  * 同 key 整条替换。新的 system 按块拆成多行，每行 content 是那一块，不再写成字符串。
  * append 为 false 插到头部。
  */
-export function appendMessages<TBlock extends TextBlock<string, unknown>>(
+export function appendMessages<
+    TBlock extends TextBlock<string, unknown>,
+    TBubble extends ChatBubbleItem<TBlock> = ChatBubbleItem<TBlock>,
+>(
     body: ChatBubbleBody<TBlock> & { id?: string | number },
     role: ChatRole,
-    bubbleList: ChatBubbleItem<TBlock>[],
+    bubbleList: TBubble[],
     append = false,
     hide = false,
 ): void {
     const content = body.content ?? []
     const key = String(body.id)
-    const toItem = (blocks: TBlock[]): ChatBubbleItem<TBlock> => ({
+    const toItem = (blocks: TBlock[]): TBubble => ({
         ...body,
         key,
         role,
         content: blocks,
         hide,
-    })
+    } as TBubble)
     const index = bubbleList.findIndex((b) => b.key === key)
     if (index >= 0) {
         bubbleList[index] = toItem(content)

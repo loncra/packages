@@ -24,19 +24,16 @@ import {EXECUTE_STATUS_TYPE, getEnumValue} from '@loncra/client/commons'
 import {updateSessionMessage} from '../../session'
 import {createXAgentStreamTransport} from './xAgentStreamTransport.ts'
 import {workspaceSourceOfTruth} from "../conversation/useAgentConversations.ts";
+import {isAgentChatBubble} from '../history/useAgentHistory'
 
 const TOKEN_USAGE = AI_SERVER_AGENT_CONTENT_TYPE.TOKEN_USAGE
 
 export function getConversationRuns(conversation: AgentSession): AgentChatBubble[] {
     return conversation.dataSource.elements.filter((item): item is AgentChatBubble => {
-        if (item.role !== CHAT_BUBBLE_TYPE.AI) {
+        if (!isAgentChatBubble(item) || item.role !== CHAT_BUBBLE_TYPE.AI) {
             return false
         }
-        const status = (item as { status?: unknown }).status
-        if (status == null) {
-            return false
-        }
-        return STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(status as number))
+        return STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(item.status as number))
     })
 }
 
@@ -73,7 +70,7 @@ export function useAgentStream(options: {
             return
         }
         return active.dataSource.elements
-            .filter((item): item is AgentChatBubble => item.role === CHAT_BUBBLE_TYPE.AI)
+            .filter((item): item is AgentChatBubble => isAgentChatBubble(item) && item.role === CHAT_BUBBLE_TYPE.AI)
             .find((item) => String(item.id) === assistantId)
     }
 
@@ -96,6 +93,9 @@ export function useAgentStream(options: {
             return
         }
         updateSessionMessage(active.dataSource.elements, String(sseData.assistantMessageId), (bubble) => {
+            if (!isAgentChatBubble(bubble)) {
+                return
+            }
             if (!bubble.content) {
                 bubble.content = []
             }
@@ -129,14 +129,16 @@ export function useAgentStream(options: {
             return
         }
         updateSessionMessage(elements, String(sse.assistantMessageId), (item) => {
-            const row = item as { metadata?: { tokenUsage?: AgentTokenUsageContent[] } }
-            if (!row.metadata) {
-                row.metadata = {}
+            if (!isAgentChatBubble(item)) {
+                return
             }
-            if (!row.metadata.tokenUsage) {
-                row.metadata.tokenUsage = []
+            if (!item.metadata) {
+                item.metadata = {}
             }
-            const tokenUsage = row.metadata.tokenUsage
+            if (!Array.isArray(item.metadata.tokenUsage)) {
+                item.metadata.tokenUsage = []
+            }
+            const tokenUsage = item.metadata.tokenUsage as AgentTokenUsageContent[]
             const found = tokenUsage.find((item) => getEnumValue(item.usageType) === getEnumValue(sse.usageType))
             if (found) {
                 found.inputTokens += sse.inputTokens
@@ -168,7 +170,7 @@ export function useAgentStream(options: {
                 return
             }
             updateSessionMessage(active.dataSource.elements, assistantId, (element) => {
-                if (!('status' in element)) {
+                if (!isAgentChatBubble(element)) {
                     return
                 }
                 element.status = assistantStatus
@@ -248,7 +250,7 @@ export function useAgentStream(options: {
             return
         }
         updateSessionMessage(active.dataSource.elements, String(sse.assistantMessageId), (element) => {
-            if (!('status' in element)) {
+            if (!isAgentChatBubble(element)) {
                 return
             }
             element.status = status as number

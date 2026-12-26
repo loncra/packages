@@ -2,20 +2,20 @@ import {computed, defineComponent, Fragment, type PropType} from 'vue'
 import {Alert, Flex} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {classNames} from '@loncra/antdv'
-import {getEnumName, getEnumValue} from '@loncra/client/commons'
+import {getEnumValue} from '@loncra/client/commons'
 import {STREAM_RUNNING_STATUS_VALUE} from '@loncra/client/ai'
+import type {AgentChatBubble} from '@loncra/chat-core'
 import useStyle, {AGENT_BUBBLE_PREFIX} from './style/index'
 import {useAgentAssistantContent} from './useAgentAssistantContent'
 import AgentAnswerBlock from './AgentAnswerBlock'
 import AgentThinkBlock from './AgentThinkBlock'
 import AgentToolCallCard from './tool-call/AgentToolCallCard.tsx'
-import type {AgentAssistantItem} from './types'
 
 const AgentAssistantContent = defineComponent({
     name: 'LAgentAssistantContent',
     props: {
         item: {
-            type: Object as PropType<AgentAssistantItem>,
+            type: Object as PropType<AgentChatBubble>,
             required: true,
         },
         onResume: {

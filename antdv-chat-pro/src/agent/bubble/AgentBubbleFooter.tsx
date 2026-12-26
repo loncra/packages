@@ -14,8 +14,8 @@ import {getEnumName, getEnumValue} from '@loncra/client/commons'
 import {AI_SERVER_AGENT_CONTENT_TYPE, BLOCK_RUNNING_STATUS_VALUE, CHAT_BUBBLE_TYPE,} from '@loncra/client/ai'
 import {useLocale} from '../../_util/useLocale'
 import useStyle, {AGENT_BUBBLE_PREFIX} from './style/index'
+import type {AgentAnswerBlock, AgentChatBubble} from '@loncra/chat-core'
 import {cacheHitRate, countTokenUsage, eachTokenUsage} from './tokenUsage'
-import type {AgentBubbleFooterItem} from './types'
 
 const TYPE_STYLE: Record<number, { color: string; icon: typeof QuestionCircleOutlined }> = {
     10: {color: 'cyan', icon: QuestionCircleOutlined},
@@ -26,7 +26,7 @@ const TYPE_STYLE: Record<number, { color: string; icon: typeof QuestionCircleOut
 const AgentBubbleFooter = defineComponent({
     name: 'LAgentBubbleFooter',
     props: {
-        item: {type: Object as PropType<AgentBubbleFooterItem>, required: true},
+        item: {type: Object as PropType<AgentChatBubble>, required: true},
     },
     setup(props) {
         const locale = useLocale('AgentBubble')
@@ -36,7 +36,7 @@ const AgentBubbleFooter = defineComponent({
         const copied = ref(false)
 
         const answer = computed(() => {
-            const blocks = (props.item.content ?? []).filter((block) =>
+            const blocks = (props.item.content ?? []).filter((block): block is AgentAnswerBlock =>
                 getEnumValue(block.type as string) === AI_SERVER_AGENT_CONTENT_TYPE.ANSWER,
             )
             return blocks.at(-1)
@@ -79,7 +79,7 @@ const AgentBubbleFooter = defineComponent({
             )
         }
 
-        function renderAiFooter(item: AgentBubbleFooterItem) {
+        function renderAiFooter(item: AgentChatBubble) {
             const showToken = Boolean(item.metadata?.tokenUsage)
             if (!answerReady.value && !showToken) {
                 return null
@@ -134,8 +134,8 @@ const AgentBubbleFooter = defineComponent({
             )
         }
 
-        function renderUserFooter(item: AgentBubbleFooterItem) {
-            if (item.role !== CHAT_BUBBLE_TYPE.USER || item.data == null) {
+        function renderUserFooter(item: AgentChatBubble) {
+            if (item.role !== CHAT_BUBBLE_TYPE.USER) {
                 return null
             }
             const typeValue = Number(getEnumValue(item.type as number))

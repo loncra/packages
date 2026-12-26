@@ -2,14 +2,10 @@ import {type InjectionKey, nextTick, provide, type Ref} from 'vue'
 import {revealAnchor} from '../../history'
 import type {PageResult, RestResult} from '@loncra/client/commons'
 import {getEnumValue} from '@loncra/client/commons'
-import {
-    type AgentConversationEntity,
-    type AgentMessageEntity,
-    AgentService,
-    AI_SERVER_EXECUTION_CHANNEL,
-} from '@loncra/client/ai'
+import {type AgentConversationEntity, type AgentMessageEntity, AgentService, CHAT_BUBBLE_TYPE,} from '@loncra/client/ai'
 import {isWorkspaceConversation, workspaceSourceOfTruth} from '../conversation/useAgentConversations'
 import {
+    type AgentChatBubble,
     appendMessages,
     applyHistoryPage,
     canLoadHistory,
@@ -22,7 +18,16 @@ import {
     textBubble,
 } from '@loncra/chat-core'
 
-export type HistoryBubble = ChatBubbleItem<TextBlock<string, unknown>>
+/** Agent 消息气泡。系统行仍是共用 ChatBubbleItem，没有消息执行状态。 */
+export type HistoryBubble = AgentChatBubble | ChatBubbleItem<TextBlock<string, unknown>>
+
+export function isAgentChatBubble(item: HistoryBubble): item is AgentChatBubble {
+    return (item.role === CHAT_BUBBLE_TYPE.USER || item.role === CHAT_BUBBLE_TYPE.AI)
+        && 'id' in item
+        && item.id != null
+        && 'status' in item
+        && item.status != null
+}
 
 const FALLBACK_PAGE_SIZE = 10
 

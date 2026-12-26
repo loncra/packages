@@ -1,7 +1,7 @@
 import {computed, inject, type InjectionKey, reactive} from 'vue'
 import useApp from 'antdv-next/dist/app/useApp'
 import type {ThoughtChainItemType} from '@antdv-next/x'
-import type {AgentContentBlock, AgentThinkBlock, AgentToolCallBlock} from '@loncra/chat-core'
+import type {AgentChatBubble, AgentContentBlock, AgentThinkBlock, AgentToolCallBlock} from '@loncra/chat-core'
 import type {NameValueEnumMetadata, RestResult} from '@loncra/client/commons'
 import {getEnumValue} from '@loncra/client/commons'
 import {
@@ -13,7 +13,7 @@ import {
     AI_SERVER_AGENT_TOOL_BLOCK_STATUS,
     BLOCK_RUNNING_STATUS_VALUE,
 } from '@loncra/client/ai'
-import type {AgentAssistantItem, BlockGroup, ThoughtChainItemDataType} from './types'
+import type {BlockGroup, ThoughtChainItemDataType} from './types'
 
 export const AGENT_RESUME_CONTEXT_KEY: InjectionKey<
     () => { channel: NameValueEnumMetadata<string> | string, ownership: NameValueEnumMetadata<number> | number } | undefined
@@ -105,7 +105,7 @@ function groupContentBlocks(content: ContentPiece[]): BlockGroup[] {
 }
 
 export function useAgentAssistantContent(
-    item: AgentAssistantItem,
+    item: AgentChatBubble,
     onResume: (assistantMessageId: string) => void,
 ) {
     const {message} = useApp()

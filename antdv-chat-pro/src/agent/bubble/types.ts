@@ -1,12 +1,6 @@
 import type {NameValueEnumMetadata} from '@loncra/client/commons'
 import type {ThoughtChainItemType} from '@antdv-next/x'
-import type {
-    AgentAnswerBlock,
-    AgentContentBlock,
-    AgentErrorBlock,
-    AgentThinkBlock,
-    AgentToolCallBlock,
-} from '@loncra/chat-core'
+import type {AgentAnswerBlock, AgentErrorBlock, AgentThinkBlock, AgentToolCallBlock,} from '@loncra/chat-core'
 
 export interface AgentTokenUsage {
     id?: string
@@ -26,20 +20,4 @@ export interface BlockGroup {
 
 export interface ThoughtChainItemDataType extends ThoughtChainItemType {
     data: AgentToolCallBlock
-}
-
-export interface AgentAssistantItem {
-    key: string | number
-    content: AgentContentBlock[]
-    status?: NameValueEnumMetadata<number> | number
-}
-
-export interface AgentBubbleFooterItem {
-    role: string
-    key?: string | number
-    content?: ReadonlyArray<{ type?: unknown; status?: unknown; value?: unknown }>
-    metadata?: { tokenUsage?: AgentTokenUsage[] }
-    data?: unknown
-    type?: unknown
-    model?: { name?: string; manufacturer?: { name?: string } }
 }

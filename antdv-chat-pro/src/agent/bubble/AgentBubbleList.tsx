@@ -5,25 +5,25 @@ import type {PlatformUser, UserMetadata} from '@loncra/client/auth'
 import {getEnumName, getEnumValue} from '@loncra/client/commons'
 import {CHAT_BUBBLE_TYPE, STREAM_RUNNING_STATUS_VALUE} from '@loncra/client/ai'
 import BubbleList from '../../bubble-list/BubbleList'
-import {createBubbleListExpose} from '../../bubble-list'
-import {DEFAULT_BUBBLE_LIST_ROLE} from '../../bubble-list'
-import type {BubbleListExpose, BubbleListItem, BubbleSession} from '../../bubble-list'
+import type {BubbleListExpose, BubbleListItem} from '../../bubble-list'
+import {createBubbleListExpose, DEFAULT_BUBBLE_LIST_ROLE} from '../../bubble-list'
 import AgentAssistantContent from './AgentAssistantContent'
 import AgentBubbleFooter from './AgentBubbleFooter'
 import AgentUserContent from './AgentUserContent'
-import {AGENT_HISTORY_KEY} from '../history/useAgentHistory'
-import type {AgentAssistantItem, AgentBubbleFooterItem} from './types'
+import {AGENT_HISTORY_KEY, type HistoryBubble, isAgentChatBubble} from '../history/useAgentHistory'
+import type {AgentSession} from '../types'
 import {Alert} from "antdv-next";
 
+function asHistoryBubble(item: BubbleListItem): HistoryBubble {
+    return item as HistoryBubble
+}
+
 function isLoading(item: BubbleListItem): boolean {
-    if (!('status' in item)) {
+    const bubble = asHistoryBubble(item)
+    if (!isAgentChatBubble(bubble) || bubble.role !== CHAT_BUBBLE_TYPE.AI) {
         return false
     }
-    const status = (item as BubbleListItem & { status?: unknown }).status
-    if (status == null) {
-        return false
-    }
-    return STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(status as number))
+    return STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(bubble.status as number))
 }
 
 const role = {
@@ -43,7 +43,7 @@ const role = {
 const AgentBubbleList = defineComponent({
     name: 'LAgentBubbleList',
     props: {
-        session: {type: Object as PropType<BubbleSession>, required: true},
+        session: {type: Object as PropType<AgentSession>, required: true},
         user: {
             type: Object as PropType<PlatformUser | UserMetadata>,
             default: undefined,
@@ -75,10 +75,11 @@ const AgentBubbleList = defineComponent({
                         return slots.assistantAvatar?.()
                     },
                     contentRender: ({item}: { item: BubbleListItem }) => {
-                        if (item.role === CHAT_BUBBLE_TYPE.AI) {
-                            return item.content.length > 0 ? (
+                        const bubble = asHistoryBubble(item)
+                        if (bubble.role === CHAT_BUBBLE_TYPE.AI) {
+                            return bubble.content.length > 0 && isAgentChatBubble(bubble) ? (
                                 <AgentAssistantContent
-                                    item={item as unknown as AgentAssistantItem}
+                                    item={bubble}
                                     onResume={(id: string) => emit('resume', id)}
                                 />
                             ) : (
@@ -89,11 +90,14 @@ const AgentBubbleList = defineComponent({
                                 />
                             )
                         }
-                        return <AgentUserContent item={item}/>
+                        return <AgentUserContent item={bubble}/>
                     },
-                    footer: ({item}: { item: BubbleListItem }) => (
-                        <AgentBubbleFooter item={item as unknown as AgentBubbleFooterItem}/>
-                    ),
+                    footer: ({item}: { item: BubbleListItem }) => {
+                        const bubble = asHistoryBubble(item)
+                        return isAgentChatBubble(bubble)
+                            ? <AgentBubbleFooter item={bubble}/>
+                            : null
+                    },
                     bubbleListAfter: () => slots.bubbleListAfter?.(),
                 }}
             />
