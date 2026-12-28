@@ -220,7 +220,8 @@ const locale: Locale = {
         activeTool:'工具激活',
         executeTerminal:'执行终端',
         listFiles:'文件列表',
-        readFile:'读取文件内容'
+        readFile:'读取文件内容',
+        clarifyAsk:'澄清问卷'
     }
 }
 

@@ -1,5 +1,4 @@
 import type {NameValueEnumMetadata, ObjectWriteResult, StringIdEntity} from '../../commons'
-import {AI_SERVER_EXECUTION_CHANNEL} from '../enumerate.ts'
 import type {ModelSettingMetadata} from './modelSetting.ts'
 
 export interface AgentConversationEntity extends StringIdEntity {
@@ -57,6 +56,28 @@ export interface AgentResumeRequestBody {
     sourceOfTruth: SourceOfTruthMetadata
     assistantMessageId: string
     confirmResults: ConfirmResult[]
+}
+
+export interface QuestionnaireAnswer {
+    selected: string[]
+    custom?: string
+}
+
+export interface QuestionnaireSubmission {
+    questionSetId: string
+    revision: number
+    answers: Record<string, QuestionnaireAnswer>
+    skipped: string[]
+    submissionId: string
+    submittedAt: string
+}
+
+export interface AgentQuestionnaireRequestBody {
+    sourceOfTruth: SourceOfTruthMetadata
+    assistantMessageId: string
+    toolCallId: string
+    skipped?: boolean
+    submission?: QuestionnaireSubmission
 }
 
 export interface AgentChatBasicResponseBody {

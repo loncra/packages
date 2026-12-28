@@ -4,6 +4,7 @@ import AgentTavilyExtractToolContent from "./contents/AgentTavilyExtractToolCont
 import AgentTavilyMapToolContent from "./contents/AgentTavilyMapToolContent.tsx";
 import AgentNormalizeCliToolContent from "./contents/AgentNormalizeCliToolContent.tsx";
 import AgentListFileToolContent from "./contents/AgentListFileToolContent.tsx";
+import AgentClarifyAskToolContent from "./contents/AgentClarifyAskToolContent.tsx";
 
 export function parseJsonObject(json: string): Record<string, unknown> | undefined {
     try {
@@ -43,4 +44,9 @@ export const DEFAULT_PLUGIN:ToolCallPluginComponent[] = [{
 },{
     kind:'read_file',
     localeKey:'readFile'
+},{
+    kind:'clarify_ask',
+    independent:true,
+    component: AgentClarifyAskToolContent,
+    /*localeKey:'clarifyAsk'*/
 }]

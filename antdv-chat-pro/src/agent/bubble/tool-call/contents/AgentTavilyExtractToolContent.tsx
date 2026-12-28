@@ -1,12 +1,13 @@
-import {defineComponent} from 'vue'
+import {defineComponent, type PropType} from 'vue'
 import {Popover, Space, Typography} from 'antdv-next'
 import {classNames} from '@loncra/antdv'
 import {Markdown, MarkdownCodeRenderer} from '@loncra/antdv-chat'
 import {markdownAttrs} from '../../useAgentAssistantContent'
 import type {TavilyExtractItem} from '../types'
 import {parseJsonObject} from "../constants.ts";
+import type {AgentToolCallBlock} from "@loncra/chat-core";
 
-function parseTavilyExtractResult(json: string): TavilyExtractItem[] | undefined {
+function parseTavilyExtractResult(json: string | undefined): TavilyExtractItem[] | undefined {
     if (!json) {
         return undefined
     }
@@ -32,10 +33,8 @@ const AgentTavilyExtractToolContent = defineComponent({
     name: 'LAgentTavilyExtractToolContent',
     inheritAttrs: false,
     props: {
-        output: {
-            type: String,
-            required: true,
-        },
+        toolCallBlock: {type: Object as PropType<AgentToolCallBlock>, required: true},
+        assistantMessageId: {type: String, default: ''},
         prefixCls: {
             type: String,
             required: true,
@@ -44,7 +43,7 @@ const AgentTavilyExtractToolContent = defineComponent({
         cssVarCls: String,
     },
     setup(props) {
-        const results = parseTavilyExtractResult(props.output) || []
+        const results = parseTavilyExtractResult(props.toolCallBlock.outputText) || []
         return () => (
             <Space orientation="vertical">
                 {results.map((result) => (

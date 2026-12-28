@@ -35,11 +35,37 @@ function genAgentBubbleStyle(token: LoncraStyleToken): CSSInterpolation {
             margin: 0,
         },
         ...genScrollAreaStyle(token, '-extract-content', 8, 12),
+        [`.antd-bubble:has(${componentCls}-questionnaire)`]: {
+            [`.antd-bubble-body`]: {
+                flex: '1 1 auto',
+                minWidth: 0,
+            },
+            [`.antd-bubble-content`]: {
+                width: '100%',
+            },
+        },
+        [`${componentCls}:has(${componentCls}-questionnaire)`]: {
+            width: '100%',
+            minWidth: 0,
+            [`> ${antCls}-flex`]: {
+                width: '100%',
+                alignItems: 'flex-start',
+            },
+        },
         [componentCls]: {
             ...genScrollAreaStyle(token, '-scroll-tall', 12),
             [`${componentCls}-footer`]: {
                 display: 'flex',
                 gap: marginXS,
+            },
+            [`${componentCls}-questionnaire`]: {
+                width: '100%',
+                alignSelf: 'stretch',
+                minWidth: 0,
+                boxSizing: 'border-box',
+                '& > section': {
+                    width: '100%',
+                },
             },
             [`${antCls}-alert`]: {
                 alignItems: 'baseline'

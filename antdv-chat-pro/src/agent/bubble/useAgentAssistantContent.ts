@@ -11,6 +11,7 @@ import {
     AI_SERVER_AGENT_BLOCK_STATUS,
     AI_SERVER_AGENT_CONTENT_TYPE,
     AI_SERVER_AGENT_TOOL_BLOCK_STATUS,
+    AI_SERVER_AGENT_TOOL_RESULT_STATE,
     BLOCK_RUNNING_STATUS_VALUE,
 } from '@loncra/client/ai'
 import type {BlockGroup, ThoughtChainItemDataType} from './types'
@@ -48,10 +49,11 @@ export function getToolChainStatus(block: AgentToolCallBlock): ThoughtChainItemT
     if (status === AI_SERVER_AGENT_BLOCK_STATUS.RUNNING) {
         return 'loading'
     }
-    if (block.resultState === 'error' || status === AI_SERVER_AGENT_BLOCK_STATUS.FAILED) {
+    if (block.resultState === AI_SERVER_AGENT_TOOL_RESULT_STATE.ERROR
+        || status === AI_SERVER_AGENT_BLOCK_STATUS.FAILED) {
         return 'error'
     }
-    if (block.resultState === 'success') {
+    if (block.resultState === AI_SERVER_AGENT_TOOL_RESULT_STATE.SUCCESS) {
         return 'success'
     }
     if (block.userConfirmed === false && getEnumValue(block.status) === AI_SERVER_AGENT_BLOCK_STATUS.DONE) {
@@ -70,7 +72,7 @@ export function toThoughtChainItem(block: AgentToolCallBlock): ThoughtChainItemD
         data: block,
         status: getToolChainStatus(block),
         blink: running,
-        collapsible: true,
+        collapsible: getEnumValue(block.status) !== AI_SERVER_AGENT_BLOCK_STATUS.PENDING,
     }
 }
 
@@ -120,7 +122,9 @@ export function useAgentAssistantContent(
             const chosen = toolCallUserState[group.groupId]
             result[group.groupId] = chosen !== undefined
                 ? chosen
-                : group.toolBlocks.some((block) => BLOCK_RUNNING_STATUS_VALUE.includes(getEnumValue(block.status)))
+                : group.toolBlocks.some((block) =>
+                    BLOCK_RUNNING_STATUS_VALUE.includes(getEnumValue(block.status))
+                )
         }
         return result
     })

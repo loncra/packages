@@ -54,6 +54,29 @@ export const AI_SERVER_AGENT_TOOL_BLOCK_STATUS = {
     FINISHED: 'finished',
 } as const
 
+export const AI_SERVER_AGENT_TOOL_RESULT_STATE = {
+    SUCCESS: 'success',
+    ERROR: 'error',
+    INTERRUPTED: 'interrupted',
+    DENIED: 'denied',
+    RUNNING: 'running',
+    SUSPENDED: 'suspended',
+} as const
+
+export const AI_SERVER_QUESTIONNAIRE_STATUS = {
+    PENDING: 'pending',
+    SUBMITTING: 'submitting',
+    SUBMITTED: 'submitted',
+    EXPIRED: 'expired',
+    ERROR: 'error',
+    CANCELLED: 'cancelled',
+} as const
+
+export const AI_SERVER_QUESTIONNAIRE_QUESTION_TYPE = {
+    SINGLE: 'single',
+    MULTIPLE: 'multiple',
+} as const
+
 export const AI_SERVER_MCP_CLIENT_TYPE = {
     SSE: 'sse',
     STDIO: 'stdio',

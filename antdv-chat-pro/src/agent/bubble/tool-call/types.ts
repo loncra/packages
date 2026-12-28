@@ -31,6 +31,7 @@ export interface ListFileItem {
 
 export interface ToolCallPluginComponent {
     kind: string
+    independent?: boolean
     localeKey?: keyof AgentBubbleToolCallLocale
     icon?: Component
     component?: Component,

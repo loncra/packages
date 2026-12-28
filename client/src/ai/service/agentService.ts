@@ -13,6 +13,7 @@ import type {
     AgentChatResponseBody,
     AgentConversationEntity,
     AgentMessageEntity,
+    AgentQuestionnaireRequestBody,
     AgentResumeRequestBody,
     SourceOfTruthMetadata,
 } from '../domain/agent.ts'
@@ -126,6 +127,15 @@ export class AgentService {
         return http().request({
             url: AgentService.CHAT_URL,
             method: 'PUT',
+            data: body,
+            bodyType: 'json',
+        })
+    }
+
+    static questionnaire(body: AgentQuestionnaireRequestBody): Promise<RestResult<AgentChatBasicResponseBody>> {
+        return http().request({
+            url: AgentService.CHAT_URL + '/questionnaire',
+            method: 'POST',
             data: body,
             bodyType: 'json',
         })

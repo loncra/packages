@@ -49,9 +49,11 @@ const AgentAssistantContent = defineComponent({
                                             <AgentToolCallCard
                                                 group={group}
                                                 expanded={toolCallExpandedState.value[group.groupId] ?? false}
+                                                assistantMessageId={String(props.item.key)}
                                                 onToggle={() => toggleToolCallExpanded(group.groupId)}
                                                 onDecide={(tool, confirmed) => void clickToolConfirmed(tool, confirmed)}
                                                 onDecideAll={(tools, confirmed) => void clickAllToolConfirmed(tools, confirmed)}
+                                                onResume={(id: string) => props.onResume(id)}
                                             />
                                         )
                                         : null}

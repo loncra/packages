@@ -1,9 +1,10 @@
-import {defineComponent} from "vue";
+import {defineComponent, type PropType} from "vue";
 import {classNames} from "@loncra/antdv";
 import type {ListFileItem} from "../types.ts";
 import {Space, Tag} from "antdv-next";
 import {FileOutlined, FolderOutlined} from "@antdv-next/icons";
 import AgentMarkdownToolContent from "./AgentMarkdownToolContent.tsx";
+import type {AgentToolCallBlock} from "@loncra/chat-core";
 
 function decodeToolOutput(output: string): string {
     let data = output.trim()
@@ -66,10 +67,8 @@ const AgentListFileToolContent = defineComponent({
     name: 'LAgentListFileToolContent',
     inheritAttrs: false,
     props: {
-        output: {
-            type: String,
-            required: true,
-        },
+        toolCallBlock: {type: Object as PropType<AgentToolCallBlock>, required: true},
+        assistantMessageId: {type: String, default: ''},
         prefixCls: {
             type: String,
             required: true,
@@ -78,7 +77,7 @@ const AgentListFileToolContent = defineComponent({
         cssVarCls: String,
     },
     setup(props) {
-        const items = parseListFileResult(props.output)
+        const items = parseListFileResult(props.toolCallBlock.outputText || '')
 
         return () => (
             items.length > 0 ?

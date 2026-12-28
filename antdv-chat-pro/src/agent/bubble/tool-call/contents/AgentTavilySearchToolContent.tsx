@@ -1,11 +1,12 @@
-import {defineComponent} from 'vue'
+import {defineComponent, type PropType} from 'vue'
 import {Avatar} from 'antdv-next'
 import {classNames} from '@loncra/antdv'
 import {Sources} from '@antdv-next/x'
 import type {TavilySearchSourceConfig} from '../types'
 import {parseJsonObject} from "../constants.ts";
+import type {AgentToolCallBlock} from "@loncra/chat-core";
 
-function parseTavilySearchSource(json: string): TavilySearchSourceConfig | undefined {
+function parseTavilySearchSource(json: string | undefined): TavilySearchSourceConfig | undefined {
     if (!json) {
         return undefined
     }
@@ -32,10 +33,8 @@ const AgentTavilySearchToolContent = defineComponent({
     name: 'LAgentTavilySearchToolContent',
     inheritAttrs: false,
     props: {
-        output: {
-            type: String,
-            required: true,
-        },
+        toolCallBlock: {type: Object as PropType<AgentToolCallBlock>, required: true},
+        assistantMessageId: {type: String, default: ''},
         prefixCls: {
             type: String,
             required: true,
@@ -44,7 +43,7 @@ const AgentTavilySearchToolContent = defineComponent({
         cssVarCls: String,
     },
     setup(props) {
-        const source = parseTavilySearchSource(props.output)
+        const source = parseTavilySearchSource(props.toolCallBlock.outputText)
         return () => (
             <div class={classNames(props.hashId, props.cssVarCls, `${props.prefixCls}-scroll-tall`)}>
                 <Sources

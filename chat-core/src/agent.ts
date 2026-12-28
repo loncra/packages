@@ -6,7 +6,11 @@
  * AgentAnswerBlock、AgentErrorBlock。公共的 type / value 用 TextBlock，不另写一套。
  */
 import type {NameValueEnumMetadata} from '@loncra/client/commons'
-import type {AgentMessageEntity, AI_SERVER_AGENT_CONTENT_TYPE} from '@loncra/client/ai'
+import type {
+    AgentMessageEntity,
+    AI_SERVER_AGENT_CONTENT_TYPE,
+    AI_SERVER_AGENT_TOOL_RESULT_STATE,
+} from '@loncra/client/ai'
 import type {SharedContentBlock, TextBlock} from './content.ts'
 import type {ChatBubbleBody, ChatBubbleItem} from './session.ts'
 import type {DraftRecordBase} from './draft.ts'
@@ -41,7 +45,7 @@ export interface AgentToolCallBlock
     name: string
     outputText?: string
     outputParts?: unknown[]
-    resultState?: string
+    resultState?: (typeof AI_SERVER_AGENT_TOOL_RESULT_STATE)[keyof typeof AI_SERVER_AGENT_TOOL_RESULT_STATE]
     hitlStatus: string
     userConfirmed?: boolean
     groupId: string

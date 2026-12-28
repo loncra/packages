@@ -140,6 +140,7 @@ export interface AgentBubbleToolCallLocale {
     executeTerminal:string
     listFiles:string
     readFile:string
+    clarifyAsk:string
 }
 
 

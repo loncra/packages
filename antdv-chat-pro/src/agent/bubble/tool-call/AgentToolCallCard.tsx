@@ -1,11 +1,11 @@
-import {computed, defineComponent, h, type PropType} from 'vue'
+import {type Component, computed, defineComponent, h, type PropType} from 'vue'
 import {Alert, Button, Card, Empty, Flex, Space, Typography} from 'antdv-next'
 import {useConfig} from 'antdv-next/dist/config-provider/context'
 import {classNames} from '@loncra/antdv'
 import {ThoughtChain} from '@antdv-next/x'
 import {CheckOutlined, CloseOutlined, CodeOutlined, RightOutlined} from '@antdv-next/icons'
 import type {AgentToolCallBlock} from '@loncra/chat-core'
-import {AI_SERVER_AGENT_TOOL_BLOCK_STATUS} from '@loncra/client/ai'
+import {AI_SERVER_AGENT_TOOL_BLOCK_STATUS, AI_SERVER_AGENT_TOOL_RESULT_STATE} from '@loncra/client/ai'
 import {useLocale} from '../../../_util/useLocale.ts'
 import useStyle, {AGENT_BUBBLE_PREFIX} from '../style'
 import {findToolConfirmedItem, toThoughtChainItem} from '../useAgentAssistantContent.ts'
@@ -25,12 +25,14 @@ const AgentToolCallCard = defineComponent({
     props: {
         group: {type: Object as PropType<BlockGroup>, required: true},
         expanded: {type: Boolean, required: true},
-        plugins:{type:Array as PropType<ToolCallPluginComponent[]>, default:[]}
+        plugins:{type:Array as PropType<ToolCallPluginComponent[]>, default:[]},
+        assistantMessageId: {type: String, default: ''},
     },
     emits: {
         toggle: () => true,
         decide: (_tool: AgentToolCallBlock, _confirmed: boolean) => true,
         decideAll: (_tools: AgentToolCallBlock[], _confirmed: boolean) => true,
+        resume: (_assistantMessageId: string) => true,
     },
     setup(props, {emit}) {
         const locale = useLocale('AgentBubble')
@@ -40,14 +42,16 @@ const AgentToolCallCard = defineComponent({
         const [hashId, cssVarCls] = useStyle(prefixCls)
 
         const pendingTools = computed(() => findToolConfirmedItem(props.group.toolBlocks))
-        const items = computed(() => props.group.toolBlocks.map(toThoughtChainItem))
-
 
         const plugins = computed(() => [
             ...new Map<string, ToolCallPluginComponent>(
                 [...DEFAULT_PLUGIN, ...props.plugins].map(p => [p.kind, p]),
             ).values(),
         ])
+
+        const independentTools = computed(() => plugins.value.filter(o => o.independent).map(o => o.kind))
+
+        const items = computed(() => props.group.toolBlocks.map(toThoughtChainItem).filter(s => !independentTools.value.includes(s.data.name) ))
 
         function renderTitle() {
             const pending = pendingTools.value.length > 0
@@ -121,22 +125,32 @@ const AgentToolCallCard = defineComponent({
         }
 
         function renderThoughtChainContent(item: ThoughtChainItemDataType) {
+
+            if (item.data.resultState === AI_SERVER_AGENT_TOOL_RESULT_STATE.ERROR) {
+                return <Alert type="error" title={item.data.outputText || ''} showIcon />
+            }
+            const renderer = plugins.value.find(s => s.kind === item.data.name)
+
+            if (!item.data.outputText && item.data.resultState === AI_SERVER_AGENT_TOOL_RESULT_STATE.SUCCESS) {
+                return <Empty />
+            }
+
+            return renderComponent(renderer?.component, item.data)
+        }
+
+        function renderComponent(component: Component | undefined, data:AgentToolCallBlock) {
             const shared = {
                 prefixCls: prefixCls.value,
                 hashId: hashId.value,
                 cssVarCls: cssVarCls.value,
+                toolCallBlock:data,
+                assistantMessageId: props.assistantMessageId,
             }
-            if (item.data.resultState === 'error') {
-                return <Alert type="error" title={item.data.outputText || ''} showIcon />
+            if (!component) {
+                return <AgentMarkdownToolContent {...shared}/>
             }
-            if (!item.data.outputText) {
-                return <Empty />
-            }
-            const renderer = plugins.value.find(s => s.kind === item.data.name)
-            if (!renderer?.component) {
-                return <AgentMarkdownToolContent output={item.data.outputText || ''} {...shared}/>
-            }
-            return h(renderer.component, {output: item.data.outputText || '', ...shared})
+
+            return h(component, {...shared})
         }
 
         function renderContent() {
@@ -183,15 +197,36 @@ const AgentToolCallCard = defineComponent({
             )
         }
 
-        return () => (
-            <Card
-                size="small"
-                class={`${prefixCls.value}-tool`}
-                v-slots={{title: () => renderTitle()}}
-            >
-                {renderContent()}
-            </Card>
-        )
+        function renderIndependentTools() {
+            if (independentTools.value.length <= 0) {
+                return null;
+            }
+
+            props.group.toolBlocks.filter(o => independentTools.value.includes(o.name))
+
+            return (<>
+                {plugins.value
+                    .filter(o => o.independent)
+                    .flatMap(s => props.group
+                        .toolBlocks
+                        .filter(tool => tool.name === s.kind)
+                        .map(data => renderComponent(s.component, data))
+                    )
+                }
+            </>)
+        }
+
+        return () => items.value.length > 0
+            ? (
+                <Card
+                    size="small"
+                    class={`${prefixCls.value}-tool`}
+                    v-slots={{title: () => renderTitle()}}
+                >
+                    {renderContent()}
+                </Card>
+            )
+            : renderIndependentTools()
     },
 })
 

@@ -12,6 +12,7 @@
   "peerDependencies": {
     "@antdv-next/icons": "^1.1.0",
     "@antdv-next/x": "^1.2.0",
+    "@antdv-next/x-pro": "^0.0.3",
     "@antdv-next/x-sdk": "0.0.4",
     "@codemirror/autocomplete": "^6.0.0",
     "@codemirror/commands": "^6.0.0",
@@ -50,6 +51,7 @@
   "devDependencies": {
     "@antdv-next/icons": "^1.1.0",
     "@antdv-next/x": "^1.2.6",
+    "@antdv-next/x-pro": "^0.0.3",
     "@antdv-next/x-sdk": "^0.0.4",
     "@codemirror/autocomplete": "^6.0.0",
     "@codemirror/commands": "^6.0.0",

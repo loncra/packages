@@ -1,8 +1,9 @@
-import {defineComponent} from 'vue'
+import {defineComponent, type PropType} from 'vue'
 import {Space, Typography} from 'antdv-next'
 import {parseJsonObject} from "../constants.ts";
+import type {AgentToolCallBlock} from "@loncra/chat-core";
 
-function parseTavilyMapResult(json: string): string[] {
+function parseTavilyMapResult(json: string | undefined): string[] {
     if (!json) {
         return []
     }
@@ -17,10 +18,8 @@ const AgentTavilyMapToolContent = defineComponent({
     name: 'LAgentTavilyMapToolContent',
     inheritAttrs: false,
     props: {
-        output: {
-            type: String,
-            required: true,
-        },
+        toolCallBlock: {type: Object as PropType<AgentToolCallBlock>, required: true},
+        assistantMessageId: {type: String, default: ''},
         prefixCls: {
             type: String,
             required: true,
@@ -29,7 +28,7 @@ const AgentTavilyMapToolContent = defineComponent({
         cssVarCls: String,
     },
     setup(props) {
-        const results = parseTavilyMapResult(props.output) || []
+        const results = parseTavilyMapResult(props.toolCallBlock.outputText) || []
         return () => (
             <Space orientation="vertical">
                 {results.map((result:string) => (

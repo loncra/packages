@@ -220,9 +220,11 @@ export function useAgentStream(options: {
         if (status === AI_SERVER_AGENT_CHAT_STATUS.FAILED) {
             return EXECUTE_STATUS_TYPE.FAILURE
         }
+        if (status === AI_SERVER_AGENT_CHAT_STATUS.REQUEST_STOP) {
+            return EXECUTE_STATUS_TYPE.SUCCESS
+        }
         if (
             status === AI_SERVER_AGENT_CHAT_STATUS.RUNNING
-            || status === AI_SERVER_AGENT_CHAT_STATUS.REQUEST_STOP
             || status === AI_SERVER_AGENT_CHAT_STATUS.READY
         ) {
             return EXECUTE_STATUS_TYPE.PROCESSING
