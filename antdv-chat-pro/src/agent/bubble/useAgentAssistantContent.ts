@@ -45,9 +45,12 @@ export function hasToolConfirmed(tools: AgentToolCallBlock[]) {
     return findToolConfirmedItem(tools).length > 0
 }
 
-export function getToolChainStatus(block: AgentToolCallBlock): ThoughtChainItemType['status'] {
+export function getToolChainStatus(
+    block: AgentToolCallBlock,
+    assistantRunning = true,
+): ThoughtChainItemType['status'] {
     const status = getEnumValue(block.status)
-    if (status === AI_SERVER_AGENT_BLOCK_STATUS.RUNNING) {
+    if (assistantRunning && status === AI_SERVER_AGENT_BLOCK_STATUS.RUNNING) {
         return 'loading'
     }
     if (block.resultState === AI_SERVER_AGENT_TOOL_RESULT_STATE.ERROR
@@ -63,15 +66,18 @@ export function getToolChainStatus(block: AgentToolCallBlock): ThoughtChainItemT
     return undefined
 }
 
-export function toThoughtChainItem(block: AgentToolCallBlock): ThoughtChainItemDataType {
-    const running = getEnumValue(block.status) === AI_SERVER_AGENT_BLOCK_STATUS.RUNNING
+export function toThoughtChainItem(
+    block: AgentToolCallBlock,
+    assistantRunning = true,
+): ThoughtChainItemDataType {
+    const running = assistantRunning && getEnumValue(block.status) === AI_SERVER_AGENT_BLOCK_STATUS.RUNNING
     return {
         key: block.id,
         title: block.name,
         description: block.value,
         content: block.outputText,
         data: block,
-        status: getToolChainStatus(block),
+        status: getToolChainStatus(block, assistantRunning),
         blink: running,
         collapsible: getEnumValue(block.status) !== AI_SERVER_AGENT_BLOCK_STATUS.PENDING,
     }

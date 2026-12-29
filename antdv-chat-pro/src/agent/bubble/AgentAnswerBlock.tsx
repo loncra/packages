@@ -10,11 +10,12 @@ const AgentAnswerBlock = defineComponent({
     name: 'LAgentAnswerBlock',
     props: {
         block: {type: Object as PropType<AgentAnswerBlockData>, required: true},
+        running: {type: Boolean, default: true},
     },
     setup(props) {
         const config = useConfig()
         const prefixCls = computed(() => config.value.getPrefixCls('agent-bubble', AGENT_BUBBLE_PREFIX))
-        const streaming = computed(() => isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined)
+        const streaming = computed(() => props.running && isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined)
 
         return () => (
             <Bubble
@@ -27,7 +28,7 @@ const AgentAnswerBlock = defineComponent({
                                 content: props.block.value ?? '',
                                 components: {code: MarkdownCodeRenderer},
                                 paragraphTag: 'div',
-                                streaming: isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined,
+                                streaming: streaming.value,
                                 openLinksInNewTab: true,
                             })}
                         />

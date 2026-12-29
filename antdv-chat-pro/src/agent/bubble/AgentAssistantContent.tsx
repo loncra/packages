@@ -43,15 +43,15 @@ const AgentAssistantContent = defineComponent({
                         <Flex vertical gap="small">
                             {groupedBlocks.value.map((group) => (
                                 <Fragment key={group.groupId}>
-                                    {group.thinkBlock ? <AgentThinkBlock block={group.thinkBlock}/> : null}
-                                    {group.answerBlock ? <AgentAnswerBlock block={group.answerBlock}/> : null}
+                                    {group.thinkBlock ? <AgentThinkBlock block={group.thinkBlock} running={assistantRunning.value}/> : null}
+                                    {group.answerBlock ? <AgentAnswerBlock block={group.answerBlock} running={assistantRunning.value}/> : null}
                                     {group.toolBlocks.length > 0
                                         ? (
                                             <AgentToolCallCard
                                                 group={group}
                                                 expanded={toolCallExpandedState.value[group.groupId] ?? false}
                                                 assistantMessageId={String(props.item.key)}
-                                                disabled={assistantRunning.value}
+                                                assistantRunning={assistantRunning.value}
                                                 onToggle={() => toggleToolCallExpanded(group.groupId)}
                                                 onDecide={(tool, confirmed) => void clickToolConfirmed(tool, confirmed)}
                                                 onDecideAll={(tools, confirmed) => void clickAllToolConfirmed(tools, confirmed)}

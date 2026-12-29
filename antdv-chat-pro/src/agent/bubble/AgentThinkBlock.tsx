@@ -14,12 +14,14 @@ const AgentThinkBlock = defineComponent({
     name: 'LAgentThinkBlock',
     props: {
         block: {type: Object as PropType<AgentThinkBlockData>, required: true},
+        running: {type: Boolean, default: true},
     },
     setup(props) {
         const locale = useLocale('AgentBubble')
         const config = useConfig()
         const prefixCls = computed(() => config.value.getPrefixCls('agent-bubble', AGENT_BUBBLE_PREFIX))
         const bodyRef = ref<HTMLDivElement>()
+        const spinning = computed(() => props.running && isBlockRunning(props.block))
 
         watch(
             () => props.block.value,
@@ -45,8 +47,8 @@ const AgentThinkBlock = defineComponent({
                     onUpdate:expanded={(value: boolean) => {
                         props.block.expanded = value
                     }}
-                    blink={isBlockRunning(props.block)}
-                    loading={isBlockRunning(props.block)}
+                    blink={spinning.value}
+                    loading={spinning.value}
                 >
                     <div ref={bodyRef}>
                         <Markdown
@@ -54,7 +56,7 @@ const AgentThinkBlock = defineComponent({
                                 content: props.block.value ?? '',
                                 components: {code: MarkdownCodeRenderer},
                                 paragraphTag: 'div',
-                                streaming: isBlockRunning(props.block) ? {hasNextChunk:true, incremental: true} : undefined,
+                                streaming: spinning.value ? {hasNextChunk:true, incremental: true} : undefined,
                                 openLinksInNewTab: true,
                                 class: `${prefixCls.value}-markdown`,
                             })}
