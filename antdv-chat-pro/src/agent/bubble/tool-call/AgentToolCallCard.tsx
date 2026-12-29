@@ -150,7 +150,10 @@ const AgentToolCallCard = defineComponent({
                 return <AgentMarkdownToolContent {...shared}/>
             }
 
-            return h(component, {...shared})
+            return h(component, {
+                ...shared,
+                onResume: (id: string) => emit('resume', id),
+            })
         }
 
         function renderContent() {
