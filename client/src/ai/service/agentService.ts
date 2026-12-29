@@ -134,7 +134,7 @@ export class AgentService {
 
     static questionnaire(body: AgentQuestionnaireRequestBody): Promise<RestResult<AgentChatBasicResponseBody>> {
         return http().request({
-            url: AgentService.CHAT_URL + '/questionnaire',
+            url: AgentService.CHAT_URL + '/clarify',
             method: 'POST',
             data: body,
             bodyType: 'json',
