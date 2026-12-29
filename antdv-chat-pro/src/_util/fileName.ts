@@ -1,9 +1,17 @@
-import type {AttachmentFileEditorLocale} from '../../locale'
-import {FILE_OR_FOLDER_NAME_MAX_LENGTH, ILLEGAL_FILE_OR_FOLDER_NAME, RESERVED_FILE_OR_FOLDER_NAME,} from '../constants'
+export const FILE_OR_FOLDER_NAME_MAX_LENGTH = 255
+export const RESERVED_FILE_OR_FOLDER_NAME = new Set(['.', '..'])
+export const ILLEGAL_FILE_OR_FOLDER_NAME = /[\u0000-\u001f\u007f/\\<>"|?*]/
+
+export interface FileNameLocale {
+    nameEmpty: string
+    nameReserved: string
+    nameIllegal: string
+    nameTooLong: string
+}
 
 export function validateFileOrFolderName(
     name: string | undefined,
-    locale: AttachmentFileEditorLocale,
+    locale: FileNameLocale,
 ): string | undefined {
     const value = name?.trim() ?? ''
     if (!value) {

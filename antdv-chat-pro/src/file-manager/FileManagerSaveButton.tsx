@@ -1,14 +1,14 @@
 import {defineComponent, h, type PropType} from 'vue'
 import {Button, Tooltip} from 'antdv-next'
 import {SaveOutlined} from '@antdv-next/icons'
-import type {AttachmentSaveButtonProps} from './types'
+import type {FileManagerSaveButtonProps} from './types'
 
-const AttachmentSaveButton = defineComponent({
-    name: 'LAttachmentSaveButton',
+const FileManagerSaveButton = defineComponent({
+    name: 'LFileManagerSaveButton',
     inheritAttrs: false,
     props: {
         entry: {
-            type: Object as PropType<AttachmentSaveButtonProps['entry']>,
+            type: Object as PropType<FileManagerSaveButtonProps['entry']>,
             required: true,
         },
         label: {
@@ -27,4 +27,4 @@ const AttachmentSaveButton = defineComponent({
     },
 })
 
-export default AttachmentSaveButton
+export default FileManagerSaveButton

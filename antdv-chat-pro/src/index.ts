@@ -72,12 +72,6 @@ export type {AgentSession, AgentChatTarget} from './agent/types'
 export type {AgentHubPluginComponent, AgentHubPluginOverride} from './agent/hub/types'
 export {default as SkillReleaseChangeLog} from './agent/hub/market/skill/change-log/SkillReleaseChangeLog.tsx'
 
-export {default as FileEditor} from './file-editor'
-export type {
-    FileEditorClasses,
-    FileEditorProps,
-    FileEditorStyles,
-} from './file-editor'
 export {default as FileView} from './file-view'
 export type {
     FileViewClasses,
@@ -89,8 +83,14 @@ export type {
     FileViewSource,
     FileViewStyles,
 } from './file-view'
+export {default as FileManager} from './file-manager'
+export type {
+    FileManagerNode,
+    FileManagerProps,
+    FileManagerSource,
+} from './file-manager'
 export {default as AttachmentFileEditor} from './attachment-file-editor'
-export type {AttachmentFileEditorProps, FileEditorNode} from './attachment-file-editor'
+export type {AttachmentFileEditorProps} from './attachment-file-editor'
 
 export {default as SystemUserPanel} from './system-user-panel'
 export type {

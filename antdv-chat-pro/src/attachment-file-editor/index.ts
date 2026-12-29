@@ -1,4 +1,4 @@
 import AttachmentFileEditor from './AttachmentFileEditor'
 
 export default AttachmentFileEditor
-export type {AttachmentFileEditorProps, FileEditorNode} from './types'
+export type {AttachmentFileEditorProps} from './types'

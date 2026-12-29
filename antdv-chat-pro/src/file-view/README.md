@@ -5,7 +5,7 @@
 ## 何时使用 {#when-to-use}
 
 - 需要同一套目录树、刷新、预览和定位，而文件来自不同存储时。
-- 上传、重命名、删除、保存由外层控件通过 `toolbarActions`、`menuItems` 和插槽补上。附件场景用 `AttachmentFileEditor`。
+- 上传、重命名、删除、保存使用 `FileManager`。附件场景用 `AttachmentFileEditor`。
 
 ## 代码演示 {#examples}
 

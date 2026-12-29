@@ -193,13 +193,14 @@ export interface FileViewLocale {
     tooLarge: string
 }
 
-export interface AttachmentFileEditorLocale {
+export interface FileManagerLocale {
     uploadFile: string
     uploadDirectory: string
     rename: string
     delete: string
     deleteConfirmTitle: string
     deleteConfirmSingle: string
+    deleteSuccess: string
     save: string
     unsavedConfirm: string
     nameEmpty: string
@@ -250,6 +251,6 @@ export interface Locale {
     AgentHub?: AgentHubLocale
     FileEditor?: FileEditorLocale
     FileView?: FileViewLocale
-    AttachmentFileEditor?: AttachmentFileEditorLocale
+    FileManager?: FileManagerLocale
     SystemUserPanel?: SystemUserPanelLocale
 }

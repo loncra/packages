@@ -10,13 +10,14 @@ const locale: Locale = {
         unsupported: 'This file cannot be opened in the editor.',
         tooLarge: 'File is too large. Download it instead.',
     },
-    AttachmentFileEditor: {
+    FileManager: {
         uploadFile: 'Upload file',
         uploadDirectory: 'Upload directory',
         rename: 'Rename',
         delete: 'Delete',
         deleteConfirmTitle: 'Delete confirmation',
         deleteConfirmSingle: 'Delete this item?',
+        deleteSuccess: 'Deleted',
         save: 'Save',
         unsavedConfirm:
             'You have unsaved changes. Close this file anyway? Unsaved edits will be lost.',

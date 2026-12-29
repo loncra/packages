@@ -1,22 +1,22 @@
 import {defineComponent, h, type PropType} from 'vue'
 import {Button, Input, SpaceCompact} from 'antdv-next'
 import {CheckOutlined, CloseOutlined} from '@antdv-next/icons'
-import type {AttachmentRenameTitleProps} from './types'
+import type {FileManagerRenameTitleProps} from './types'
 
-const AttachmentRenameTitle = defineComponent({
-    name: 'LAttachmentRenameTitle',
+const FileManagerRenameTitle = defineComponent({
+    name: 'LFileManagerRenameTitle',
     inheritAttrs: false,
     props: {
         node: {
-            type: Object as PropType<AttachmentRenameTitleProps['node']>,
+            type: Object as PropType<FileManagerRenameTitleProps['node']>,
             required: true,
         },
         onCommit: {
-            type: Function as PropType<AttachmentRenameTitleProps['onCommit']>,
+            type: Function as PropType<FileManagerRenameTitleProps['onCommit']>,
             required: true,
         },
         onCancel: {
-            type: Function as PropType<AttachmentRenameTitleProps['onCancel']>,
+            type: Function as PropType<FileManagerRenameTitleProps['onCancel']>,
             required: true,
         },
     },
@@ -48,4 +48,4 @@ const AttachmentRenameTitle = defineComponent({
     },
 })
 
-export default AttachmentRenameTitle
+export default FileManagerRenameTitle

@@ -10,13 +10,14 @@ const locale: Locale = {
         unsupported: '不支持在线打开此文件',
         tooLarge: '文件过大，请下载后查看',
     },
-    AttachmentFileEditor: {
+    FileManager: {
         uploadFile: '上传文件',
         uploadDirectory: '上传目录',
         rename: '修改名称',
         delete: '删除',
         deleteConfirmTitle: '删除确认',
         deleteConfirmSingle: '确定要删除该记录吗？',
+        deleteSuccess: '删除成功',
         save: '保存',
         unsavedConfirm: '有未保存的修改，确定关闭该文件吗？未保存的内容将丢失。',
         nameEmpty: '名称不能为空',

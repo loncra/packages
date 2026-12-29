@@ -1,3 +1,7 @@
+export function fillChildSize(value?: string | number) {
+    return value != null && value !== '' ? '100%' : undefined
+}
+
 export function readSize(height?: string | number, maxHeight?: string | number): Record<string, string> {
     const sizeStyle: Record<string, string> = {}
     if (height != null && height !== '') {

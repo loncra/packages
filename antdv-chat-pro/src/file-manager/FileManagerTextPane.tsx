@@ -1,52 +1,51 @@
-import {computed, defineComponent, type PropType} from 'vue'
+import {defineComponent, type PropType} from 'vue'
 import {Empty, Flex, Spin} from 'antdv-next'
 import {classNames} from '@loncra/antdv'
 import {FileTextCodeEditor} from '../file-view'
 import {useLocale} from '../_util/useLocale'
-import type {AttachmentTextPaneProps} from './types'
-import {useAttachmentText} from './useAttachmentText'
-import useStyle from './style'
+import type {FileManagerTextPaneProps} from './types'
+import {useFileManagerText} from './useFileManagerText'
 
-const AttachmentTextPane = defineComponent({
-    name: 'LAttachmentTextPane',
+const FileManagerTextPane = defineComponent({
+    name: 'LFileManagerTextPane',
     inheritAttrs: false,
     props: {
         node: {
-            type: Object as PropType<AttachmentTextPaneProps['node']>,
+            type: Object as PropType<FileManagerTextPaneProps['node']>,
             required: true,
         },
-        bucket: {
-            type: String,
+        source: {
+            type: Object as PropType<FileManagerTextPaneProps['source']>,
             required: true,
         },
         prefixCls: {
             type: String,
             required: true,
         },
+        hashId: String,
+        cssVarCls: String,
         register: {
-            type: Function as PropType<AttachmentTextPaneProps['register']>,
+            type: Function as PropType<FileManagerTextPaneProps['register']>,
             required: true,
         },
     },
     setup(props) {
         const locale = useLocale('FileView')
-        const prefixCls = computed(() => props.prefixCls)
-        const [hashId, cssVarCls] = useStyle(prefixCls)
-        const text = useAttachmentText({
+        const text = useFileManagerText({
             node: () => props.node,
-            bucket: () => props.bucket,
+            source: () => props.source,
             register: props.register,
         })
 
         return () => (
             <Spin
                 spinning={text.loading.value}
-                class={classNames(hashId.value, cssVarCls.value, `${prefixCls.value}-full-spin`)}
+                class={classNames(props.hashId, props.cssVarCls, `${props.prefixCls}-full-spin`)}
             >
-                <div class={classNames(hashId.value, `${prefixCls.value}-pane`)}>
+                <div class={classNames(props.hashId, `${props.prefixCls}-pane`)}>
                     {!text.ready.value ? null : text.failed.value ? (
                         <Flex
-                            class={classNames(hashId.value, cssVarCls.value, `${prefixCls.value}-pane`)}
+                            class={classNames(props.hashId, props.cssVarCls, `${props.prefixCls}-pane`)}
                             align="center"
                             justify="center"
                         >
@@ -57,9 +56,9 @@ const AttachmentTextPane = defineComponent({
                             ext={text.context.value.ext}
                             readonly={false}
                             modelValue={text.content.value}
-                            prefixCls={prefixCls.value}
-                            hashId={hashId.value}
-                            cssVarCls={cssVarCls.value}
+                            prefixCls={props.prefixCls}
+                            hashId={props.hashId}
+                            cssVarCls={props.cssVarCls}
                             onUpdate:modelValue={text.setContent}
                         />
                     )}
@@ -69,4 +68,4 @@ const AttachmentTextPane = defineComponent({
     },
 })
 
-export default AttachmentTextPane
+export default FileManagerTextPane
