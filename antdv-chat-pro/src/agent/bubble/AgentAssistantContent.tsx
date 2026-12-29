@@ -32,7 +32,8 @@ const AgentAssistantContent = defineComponent({
             clickToolConfirmed,
             clickAllToolConfirmed,
             toolCallExpandedState,
-            groupedBlocks
+            groupedBlocks,
+            assistantRunning,
         } = useAgentAssistantContent(props.item, (id) => props.onResume(id))
 
         return () => {
@@ -50,6 +51,7 @@ const AgentAssistantContent = defineComponent({
                                                 group={group}
                                                 expanded={toolCallExpandedState.value[group.groupId] ?? false}
                                                 assistantMessageId={String(props.item.key)}
+                                                disabled={assistantRunning.value}
                                                 onToggle={() => toggleToolCallExpanded(group.groupId)}
                                                 onDecide={(tool, confirmed) => void clickToolConfirmed(tool, confirmed)}
                                                 onDecideAll={(tools, confirmed) => void clickAllToolConfirmed(tools, confirmed)}

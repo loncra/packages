@@ -110,6 +110,7 @@ const AgentClarifyAskToolContent = defineComponent({
     props: {
         toolCallBlock: {type: Object as PropType<AgentToolCallBlock>, required: true},
         assistantMessageId: {type: String, default: ''},
+        disabled: {type: Boolean, default: false},
         prefixCls: {
             type: String,
             required: true,
@@ -145,6 +146,9 @@ const AgentClarifyAskToolContent = defineComponent({
         const answers = computed(() => localAnswers.value || receipt.value?.answers || {})
 
         async function submitQuestionnaire(skipped: boolean, submission?: QuestionnaireSubmission) {
+            if (props.disabled) {
+                return
+            }
             const sourceOfTruth = resolveResumeContext()
             if (!sourceOfTruth || !props.assistantMessageId || !props.toolCallBlock?.id) {
                 throw new Error('当前没有激活的会话，无法提交问卷')
@@ -177,6 +181,7 @@ const AgentClarifyAskToolContent = defineComponent({
                     <Questionnaire
                         payload={payload.value}
                         status={status.value}
+                        disabled={props.disabled}
                         answers={answers.value}
                         error={errorText.value}
                         onUpdate:answers={(value: QuestionnaireAnswers) => localAnswers.value = value}

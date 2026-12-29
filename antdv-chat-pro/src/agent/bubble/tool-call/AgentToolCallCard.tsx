@@ -27,6 +27,7 @@ const AgentToolCallCard = defineComponent({
         expanded: {type: Boolean, required: true},
         plugins:{type:Array as PropType<ToolCallPluginComponent[]>, default:[]},
         assistantMessageId: {type: String, default: ''},
+        disabled: {type: Boolean, default: false},
     },
     emits: {
         toggle: () => true,
@@ -86,6 +87,7 @@ const AgentToolCallCard = defineComponent({
                                 <Button
                                     size="small"
                                     type="primary"
+                                    disabled={props.disabled}
                                     onClick={(event) => {
                                         event.stopPropagation()
                                         emit('decideAll', props.group.toolBlocks, true)
@@ -97,6 +99,7 @@ const AgentToolCallCard = defineComponent({
                                 <Button
                                     size="small"
                                     danger
+                                    disabled={props.disabled}
                                     onClick={(event) => {
                                         event.stopPropagation()
                                         emit('decideAll', props.group.toolBlocks, false)
@@ -145,6 +148,7 @@ const AgentToolCallCard = defineComponent({
                 cssVarCls: cssVarCls.value,
                 toolCallBlock:data,
                 assistantMessageId: props.assistantMessageId,
+                disabled: props.disabled,
             }
             if (!component) {
                 return <AgentMarkdownToolContent {...shared}/>
@@ -178,6 +182,7 @@ const AgentToolCallCard = defineComponent({
                                         <Button
                                             size="small"
                                             type="primary"
+                                            disabled={props.disabled}
                                             onClick={() => emit('decide', data, true)}
                                             v-slots={{icon: () => <CheckOutlined/>}}
                                         >
@@ -186,6 +191,7 @@ const AgentToolCallCard = defineComponent({
                                         <Button
                                             size="small"
                                             danger
+                                            disabled={props.disabled}
                                             onClick={() => emit('decide', data, false)}
                                             v-slots={{icon: () => <CloseOutlined/>}}
                                         >

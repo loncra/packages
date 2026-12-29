@@ -13,6 +13,7 @@ import {
     AI_SERVER_AGENT_TOOL_BLOCK_STATUS,
     AI_SERVER_AGENT_TOOL_RESULT_STATE,
     BLOCK_RUNNING_STATUS_VALUE,
+    STREAM_RUNNING_STATUS_VALUE,
 } from '@loncra/client/ai'
 import type {BlockGroup, ThoughtChainItemDataType} from './types'
 
@@ -115,6 +116,9 @@ export function useAgentAssistantContent(
     const toolCallUserState = reactive<Record<string, boolean | undefined>>({})
 
     const groupedBlocks = computed<BlockGroup[]>(() => groupContentBlocks(item.content as ContentPiece[]))
+    const assistantRunning = computed(() =>
+        item.status != null && STREAM_RUNNING_STATUS_VALUE.includes(getEnumValue(item.status as number)),
+    )
 
     const toolCallExpandedState = computed<Record<string, boolean>>(() => {
         const result: Record<string, boolean> = {}
@@ -173,6 +177,9 @@ export function useAgentAssistantContent(
     }
 
     function clickToolConfirmed(tool: AgentToolCallBlock, confirmed: boolean) {
+        if (assistantRunning.value) {
+            return
+        }
         const contents = item.content as ContentPiece[]
         const find = contents.find((block) => block.id === tool.id)
         if (!find || !('hitlStatus' in find)) {
@@ -188,6 +195,9 @@ export function useAgentAssistantContent(
     }
 
     function clickAllToolConfirmed(tools: AgentToolCallBlock[], confirmed: boolean) {
+        if (assistantRunning.value) {
+            return
+        }
         const previous = tools
             .filter((tool) => AGENT_TOOL_BLOCK_CONFIRM_STATUS_VALUE.includes(tool.hitlStatus))
             .map((tool) => ({tool, value: tool.userConfirmed}))
@@ -207,5 +217,6 @@ export function useAgentAssistantContent(
         toolCallExpandedState,
         groupedBlocks,
         toggleToolCallExpanded,
+        assistantRunning,
     }
 }
