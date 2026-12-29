@@ -7,7 +7,7 @@ import {getEnumValue} from '@loncra/client/commons'
 import {
     AGENT_TOOL_BLOCK_CONFIRM_STATUS_VALUE,
     type AgentChatBasicResponseBody,
-    AgentService,
+    AgentRuntimeService,
     AI_SERVER_AGENT_BLOCK_STATUS,
     AI_SERVER_AGENT_CONTENT_TYPE,
     AI_SERVER_AGENT_TOOL_BLOCK_STATUS,
@@ -159,7 +159,7 @@ export function useAgentAssistantContent(
             if (!resumeContext) {
                 throw new Error('当前没有激活的会话，无法恢复确认')
             }
-            const result: RestResult<AgentChatBasicResponseBody> = await AgentService.resume({
+            const result: RestResult<AgentChatBasicResponseBody> = await AgentRuntimeService.resume({
                 sourceOfTruth: resumeContext,
                 assistantMessageId: String(item.key),
                 confirmResults: decided.map((block) => ({

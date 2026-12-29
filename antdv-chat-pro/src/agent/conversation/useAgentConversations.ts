@@ -5,7 +5,7 @@ import {useLocale} from '../../_util/useLocale'
 import {
     AGENT_WORKSPACE_METADATA_KIND,
     AGENT_WORKSPACE_TYPE_VALUE,
-    AgentService,
+    AgentConversationService,
     AI_SERVER_AGENT_CONVERSATION_TYPE,
     AI_SERVER_EXECUTION_CHANNEL, type SourceOfTruthMetadata,
 } from '@loncra/client/ai'
@@ -103,7 +103,7 @@ export function useAgentConversations<T extends AgentConversationRecord>(
             if (item.id == null) {
                 return
             }
-            const result = await AgentService.deleteConversation(
+            const result = await AgentConversationService.delete(
                 [{id:item.id, value:workspaceSourceOfTruth(item)}]
             )
             message.success(result.message ?? '')
@@ -128,7 +128,7 @@ export function useAgentConversations<T extends AgentConversationRecord>(
         try {
             const source = host.conversationsLoader
                 ? await host.conversationsLoader()
-                : ((await AgentService.findConversations()).data || [])
+                : ((await AgentConversationService.find()).data || [])
             conversations.value = source as T[]
             bakeDisplayNames(conversations.value, host)
             host.afterLoad(conversations.value)
@@ -189,13 +189,16 @@ export function useAgentConversations<T extends AgentConversationRecord>(
         }
         loading.value = true
         try {
-            const result = await AgentService.saveConversation(
-                item/*,
-                AI_SERVER_EXECUTION_CHANNEL.CLOUD,*/
-            )
+            const sourceOfTruth = workspaceSourceOfTruth(item)
+            const result = item.id
+                ? await AgentConversationService.updateName(
+                    item.name ?? '',
+                    {id: item.id, value: sourceOfTruth},
+                )
+                : await AgentConversationService.createWorkspace(item.name ?? '', sourceOfTruth)
             item.editing = false
             message.success(result.message ?? '')
-            await load(result.data)
+            await load(typeof result.data === 'string' ? result.data : result.data?.id)
         } catch {
             return
         } finally {

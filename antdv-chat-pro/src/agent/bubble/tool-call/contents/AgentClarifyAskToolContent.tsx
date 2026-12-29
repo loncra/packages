@@ -12,7 +12,7 @@ import type {AgentToolCallBlock} from '@loncra/chat-core'
 import {getEnumValue, type NameValueEnumMetadata, type RestResult} from '@loncra/client/commons'
 import {
     type AgentChatBasicResponseBody,
-    AgentService,
+    AgentClarifyService,
     AI_SERVER_AGENT_TOOL_RESULT_STATE,
     AI_SERVER_QUESTIONNAIRE_QUESTION_TYPE,
     AI_SERVER_QUESTIONNAIRE_STATUS,
@@ -158,7 +158,7 @@ const AgentClarifyAskToolContent = defineComponent({
             if (submission?.answers) {
                 localAnswers.value = submission.answers
             }
-            const result: RestResult<AgentChatBasicResponseBody> = await AgentService.questionnaire({
+            const result: RestResult<AgentChatBasicResponseBody> = await AgentClarifyService.questionnaire({
                 sourceOfTruth,
                 assistantMessageId: props.assistantMessageId,
                 toolCallId: props.toolCallBlock.id,

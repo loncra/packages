@@ -12,7 +12,7 @@ import {
     isEnumValue
 } from '@loncra/client/commons'
 import {
-    AgentService,
+    AgentRuntimeService,
     AI_SERVER_EXECUTION_CHANNEL,
     AI_SERVER_PLUGIN_INSTALL_SCOPE,
     type BasicPluginWorkspaceMetadata,
@@ -192,7 +192,7 @@ export function useAgentSender(options: {
         node.loading = true
         const blocks = blocksOf(slotConfig)
         try {
-            const result = await AgentService.chat({
+            const result = await AgentRuntimeService.chat({
                 sourceOfTruth:workspaceSourceOfTruth(target.workspace),
                 modelId: optionState.form.modelId,
                 type: optionState.form.type,
@@ -220,7 +220,7 @@ export function useAgentSender(options: {
         }
 
         if (getConversationRuns(node).length) {
-            await AgentService.interrupt(String(node.id), workspaceSourceOfTruth(target.workspace))
+            await AgentRuntimeService.interrupt(String(node.id), workspaceSourceOfTruth(target.workspace))
         }
         options.onCanceled()
     }

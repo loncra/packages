@@ -11,7 +11,7 @@ import type {
 } from '../types.ts'
 import type {AgentStreamConnection, AgentStreamTransport} from '@loncra/client/ai'
 import {
-    AgentService,
+    AgentRuntimeService,
     AI_SERVER_AGENT_BLOCK_STATUS,
     AI_SERVER_AGENT_CHAT_STATUS,
     AI_SERVER_AGENT_CONTENT_TYPE,
@@ -269,7 +269,7 @@ export function useAgentStream(options: {
         }
 
         const connection = (options.transport ?? createXAgentStreamTransport()).open(
-            AgentService.buildStreamUrl(String(current.value.id), loadHistory),
+            AgentRuntimeService.buildStreamUrl(String(current.value.id), loadHistory),
             {
                 ...buildHeaders(),
                 Accept: 'text/event-stream',

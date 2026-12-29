@@ -2,7 +2,7 @@ import {type InjectionKey, nextTick, provide, type Ref} from 'vue'
 import {revealAnchor} from '../../history'
 import type {PageResult, RestResult} from '@loncra/client/commons'
 import {getEnumValue} from '@loncra/client/commons'
-import {type AgentConversationEntity, type AgentMessageEntity, AgentService, CHAT_BUBBLE_TYPE,} from '@loncra/client/ai'
+import {type AgentConversationEntity, type AgentMessageEntity, AgentConversationService, CHAT_BUBBLE_TYPE,} from '@loncra/client/ai'
 import {isWorkspaceConversation, workspaceSourceOfTruth} from '../conversation/useAgentConversations'
 import {
     type AgentChatBubble,
@@ -65,7 +65,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
         }
         try {
             pageLock = true
-            const result: RestResult<PageResult<AgentMessageEntity>> = await AgentService.histories(
+            const result: RestResult<PageResult<AgentMessageEntity>> = await AgentConversationService.history(
                 {number, size: current.dataSource.size || FALLBACK_PAGE_SIZE},
                 String(current.id),
                 workspaceSourceOfTruth(current),
@@ -104,7 +104,7 @@ export function useAgentHistory<TSession extends AgentHistoryConversation>(
         }
         try {
             current.loading = true
-            const result: RestResult<number> = await AgentService.positioningMessagePageNumber(
+            const result: RestResult<number> = await AgentConversationService.positioningPageNumber(
                 String(current.id),
                 messageId,
                 current.dataSource.size || FALLBACK_PAGE_SIZE,
