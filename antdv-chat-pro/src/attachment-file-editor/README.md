@@ -33,6 +33,7 @@
 | name          | 传给内部 `FileManager` 的标题                                                                                                | `string`                             | -       | -    |
 | height        | 写在本控件根上。有值时内部 `FileManager` 用 `100%` 铺满                                                                      | `string \| number`                   | -       | -    |
 | maxHeight     | 写在本控件根上。有值时内部 `FileManager` 用 `100%` 铺满                                                                      | `string \| number`                   | -       | -    |
+| treePanel     | 原样传给内部 `FileManager` 的目录树栏位置、尺寸和是否收缩。不传时目录树在左侧且展开                                          | `FileViewTreePanel`                  | -       | -    |
 | getIcon       | 原样传给内部 `FileManager`，参数是 `FileViewNode`                                                                            | `(node: FileViewNode) => VNodeChild` | -       | -    |
 | classes       | 语义化 DOM 类名表，区域见 [语义化 DOM](#semantic-dom)                                                                        | `FileViewClasses`                    | -       | -    |
 | styles        | 语义化 DOM 样式表，区域与 `classes` 相同                                                                                     | `FileViewStyles`                     | -       | -    |
@@ -49,7 +50,7 @@
 | 区域      | 说明                                                                                                                                         |
 |-----------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | root      | 根 div。类名顺序：`prefixCls`、`hashId`、`cssVarCls`、`classes.root`、`rootClass`、宿主 `class`。`style` 为高度、`styles.root`、宿主 `style` |
-| splitter  | 传给内部 `FileManager` 的左右分栏                                                                                                            |
+| splitter  | 传给内部 `FileManager` 的分栏                                                                                                                |
 | panel     | 传给内部 `FileManager` 的左树                                                                                                                |
 | panelMain | 传给内部 `FileManager` 的右页签                                                                                                              |
 

@@ -82,9 +82,12 @@ export type {
     FileViewSlots,
     FileViewSource,
     FileViewStyles,
+    FileViewTreePanel,
+    FileViewTreePlacement,
 } from './file-view'
 export {default as FileManager} from './file-manager'
 export type {
+    FileManagerExpose,
     FileManagerNode,
     FileManagerProps,
     FileManagerSource,

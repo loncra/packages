@@ -1,6 +1,6 @@
 # `AgentChat` Agent 助手套件
 
-与 AI Agent 进行流式会话的完整页面：卡片壳（header 展示当前会话名）+ 左侧会话树 + 右侧气泡对话，内置 SSE
+与 AI Agent 进行流式会话的完整页面：卡片壳（header 展示当前会话名）+ 左侧会话树 + 中间气泡对话 + 选中工作空间或会话后可出现的右侧工作空间文件栏，内置 SSE
 流式对接、插件市场（MCP / Skill）、`/` 指令芯片、工具调用人工确认（HITL）、草稿与 token 用量展示——流式传输经
 `AgentStreamTransport` 契约适配（默认 x-sdk 实现，可替换为任意环境实现）。
 
@@ -33,8 +33,11 @@ const self = {
 
 ## 行为 {#behavior}
 
-- **布局**：`Splitter` 左侧会话树（约 20%，可拖 15%–25%）+ 右侧主区。主区在 `chat` / `hub` 两个 pane 间切换，插件市场入口把
-  pane 切到 `hub`。
+- **布局**：`Splitter` 左侧会话树（约 20%，可拖 15%–25%）+ 主区。未选中工作空间或会话时仍是这两栏。选中工作空间或会话、且当前 pane
+  不是插件市场时，右侧再出现文件栏。文件栏默认收起；展开默认 `24%`，可拖 `16%`–`40%`。展开或收起记在当前页，换会话或换工作空间时沿用这份状态。收起时编辑器保持挂载，已打开页签和未保存编辑都保留。主区在
+  `chat` / `hub` 两个 pane 间切换，插件市场入口把 pane 切到 `hub`。插件市场期间不显示文件栏；回到对话后按记下的展开或收起状态恢复，并重新列出当前工作空间根目录，已打开页签不保留。文件栏只列当前工作空间执行目录，一次一层；不列用户级
+  `AGENTS.md`、`MEMORY` 与 skills 路由。同一工作空间换会话保留已打开页签。换工作空间且有未保存文件编辑时先确认；取消则保持当前会话、文件栏和树选中。右侧文件栏由套件内部件
+  `WorkspaceFileEditor` 渲染，不从包根导出。文件栏里目录树在右侧。文件栏打开和下载都走 `/agent/workspace/download`，内容是 base64 原始字节。重命名请求 `PUT /agent/workspace`。
 - **插件市场扩展（`plugins`）**：`hub` pane 由内部 `AgentHub` 渲染，宿主经 `plugins` 条目（`{id, label?, icon?, component}`
   ）扩展或覆盖插件市场；条目与内置三类（`skill` / `mcp` / `installed`，类型图标查表在 `hub/constants.ts`，`pluginTypeIcon`
   兜底函数在 `hub/hubKinds.ts`）按 `id` 浅合并：
@@ -65,6 +68,7 @@ const self = {
     - `workspaceActions`：向树头「工作空间」旁的动作按钮追加动作项。按钮统一用 `@loncra/antdv-pro` 的 `ActionButton`
       ：单动作渲染为普通按钮（浏览器端只有默认的「新建工作空间」），多动作自动折叠为下拉（桌面端多出「添加本地文件夹」等宿主动作）；
       `api.refresh` 供宿主动作完成后刷新会话树。
+    - `fileFallback`：渲染工作空间文件栏里无法预览的文件。参数是 `{node, workspace}`。返回空则显示默认不支持页。未传时行为与纯云端一致。
 - **发送与停止（sender 内聚）**：`AgentSender` 内部完成转块（指令 slot 抽成 `prefix` / `slotKind: 'instruction'` 块）与
   `AgentService.chat` 请求，成功后自行清空草稿，再以 `sent` 事件把响应交给 `AgentChat` 编排展示（会话树落位 / 气泡写入 /
   滚动 / SSE 重连）；`canceled` 事件对应停止（interrupt 当前会话）。停止后继续收 SSE，直到流结束；切会话或卸载页面时再断开连接。当前发送目标由 `target`（`AgentChatTarget`：
@@ -95,7 +99,7 @@ const self = {
 | buildHeaders     | SSE 连接的鉴权头工厂（如宿主的 `buildAuthHeaders`）                                                                                                                                                         | `() => Record<string, string>`   | `() => ({})` | -    |
 | transport        | SSE 传输适配器覆盖（默认 x-sdk 实现；uniapp 等环境注入自己的实现）                                                                                                                                          | `AgentStreamTransport`           | x-sdk 实现   | -    |
 | installs         | 当前用户已安装插件列表，驱动 `/` 指令候选与「已安装」视图                                                                                                                                                   | `UserPluginInstallResult[]`      | `[]`         | -    |
-| conversationHost | 宿主扩展钩子（数据源 / 名称 / 图标 / 菜单 / 删除接管 / 树头追加动作），见行为节；未传则纯云端                                                                                                               | `Partial<AgentConversationHost>` | -            | -    |
+| conversationHost | 宿主扩展钩子（数据源 / 名称 / 图标 / 菜单 / 删除接管 / 树头追加动作 / 无法预览文件），见行为节；未传则纯云端                                                                                               | `Partial<AgentConversationHost>` | -            | -    |
 | plugins          | 插件市场扩展条目（按 id 覆盖内置类型或追加新类型），语义见行为节                                                                                                                                            | `PluginOverride[]`               | `[]`         | -    |
 | timeText         | 相对时间文案（会话树、插件卡片时间、Skill 版本发布时间共用）。可选；未传时按 `CrudConfigProvider.dateTimeFormat` 显示绝对时间（单位秒，兜底内部换算）。相对时间接线示例：`(unix) => $dayjs(unix).fromNow()` | `(unix?: number) => string`      | -            | -    |
 
@@ -170,7 +174,9 @@ const self = {
 | `AgentSender`                             | 发送区：草稿绑定 + `/` 指令芯片 + 目录菜单 + 模型/类型切换 + 发送与停止（请求、草稿清理、运行态推导全内聚在 `useAgentSender`；props 只收 `self` / `target` / `installs`，事件 `sent` / `canceled` 上抛响应与停止） |
 | `SkillReleaseChangeLog`                   | Skill 版本变更记录（受控组件：`dataSource` 透传版本列表、`change` 事件手动切 tab 上抛，可脱离套件单独使用）；`timeText` 可选（发布时间文案，未传按 `CrudConfigProvider.dateTimeFormat` 兜底） |
 
-未进包根出口的内部实现：`AgentHub` 及其市场子件（`hub/market/`：`MarketTabs` / `McpMarket` / `SkillMarket` /
+未进包根出口的内部实现：`WorkspaceFileEditor`（`workspace-file-editor/`：按 `workspaceId` / `sourceOfTruth` 创建工作空间版
+`FileManagerSource`，内部渲染 `FileManager` 并传入 `treePanel={{placement: 'right', collapsed: true}}`，目录树默认收缩；`list` 一次只列当前一层，根路径为空字符串；`hasDirty` / `confirmDiscard` /
+`reload` 转发内部 `FileManager`）、`AgentHub` 及其市场子件（`hub/market/`：`MarketTabs` / `McpMarket` / `SkillMarket` /
 `InstalledPlugins` / `useAgentHubPluginMarket` / `useSkillReleases` / `mcp-manual-auth/` / `skill-release-change-log/`
 （含内部包装 `SkillReleaseChangeLogPanel`）；`hub/card/`：`PluginCard` / `PluginCardAction` / `usePluginInstallForm` /
 `plugin-install-modal/`（`InstallOwnershipTabs` / `InstallScopeRows` / `InstallActionRows` / `InstallWorkspaceList` /
@@ -181,6 +187,6 @@ const self = {
 空间 chip + `senderKinds` / `catalogKinds` / `agentMenus`）、草稿 codec。
 
 样式：各子域独立 `genStyleHooks`，前缀 `loncra-agent-chat`（含卡片壳 `-card-root` / `-card-header` / `-card-body`）/
-`loncra-agent-bubble` / `loncra-agent-conversation` / `loncra-agent-sender`；hub 子域独立前缀 `loncra-agent-hub`（主壳）/
-`loncra-agent-hub-market` / `loncra-agent-hub-card` / `loncra-agent-hub-install` / `loncra-agent-hub-changelog` /
-`loncra-agent-hub-release-version`，均可经 ConfigProvider 的 `getPrefixCls` 覆盖。
+`loncra-agent-bubble` / `loncra-agent-conversation` / `loncra-agent-sender` / `loncra-workspace-file-editor`；hub 子域独立前缀
+`loncra-agent-hub`（主壳）/`loncra-agent-hub-market` / `loncra-agent-hub-card` / `loncra-agent-hub-install` /
+`loncra-agent-hub-changelog` / `loncra-agent-hub-release-version`，均可经 ConfigProvider 的 `getPrefixCls` 覆盖。

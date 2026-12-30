@@ -1,5 +1,5 @@
-import {defineComponent, type PropType} from 'vue'
-import {Empty, Flex} from 'antdv-next'
+import {defineComponent} from 'vue'
+import {Flex, Result} from 'antdv-next'
 import {classNames} from '@loncra/antdv'
 import {useLocale} from '../../../_util/useLocale'
 
@@ -7,10 +7,6 @@ const UnsupportedPane = defineComponent({
     name: 'LFileUnsupportedPane',
     inheritAttrs: false,
     props: {
-        reason: {
-            type: String as PropType<'unsupported' | 'tooLarge'>,
-            default: 'unsupported',
-        },
         prefixCls: {
             type: String,
             required: true,
@@ -26,11 +22,7 @@ const UnsupportedPane = defineComponent({
                 align="center"
                 justify="center"
             >
-                <Empty
-                    description={
-                        props.reason === 'tooLarge' ? locale.value.tooLarge : locale.value.unsupported
-                    }
-                />
+                <Result status="warning" subTitle={locale.value.unsupported}/>
             </Flex>
         )
     },

@@ -24,13 +24,14 @@ const FileManager = defineComponent({
         name: String,
         height: [String, Number],
         maxHeight: [String, Number],
+        treePanel: Object as PropType<FileManagerProps['treePanel']>,
         getIcon: Function as PropType<FileManagerProps['getIcon']>,
         prefixCls: String,
         rootClass: String,
         classes: Object as PropType<FileManagerProps['classes']>,
         styles: Object as PropType<FileManagerProps['styles']>,
     },
-    setup(props, {attrs}) {
+    setup(props, {attrs, expose, slots}) {
         const config = useConfig()
         const {message, modal} = useApp()
         const locale = useLocale('FileManager')
@@ -52,6 +53,12 @@ const FileManager = defineComponent({
                 })
             }),
             view: viewRef,
+        })
+
+        expose({
+            hasDirty: write.hasDirty,
+            confirmDiscard: write.confirmDiscard,
+            reload: () => viewRef.value?.reload(null) ?? Promise.resolve(),
         })
 
         return () => {
@@ -91,6 +98,7 @@ const FileManager = defineComponent({
                         name={props.name}
                         height={fillChildSize(props.height)}
                         maxHeight={fillChildSize(props.maxHeight)}
+                        treePanel={props.treePanel}
                         getIcon={props.getIcon}
                         classes={innerViewClasses(props.classes)}
                         styles={innerViewStyles(props.styles)}
@@ -107,6 +115,9 @@ const FileManager = defineComponent({
                             hashId: hashId.value,
                             cssVarCls: cssVarCls.value,
                             readonly: props.readonly,
+                            fallback: slots.fallback
+                                ? ({node}) => slots.fallback?.({node})
+                                : undefined,
                         })}
                     />
                 </div>

@@ -8,6 +8,7 @@ import TextPane from './panes/text/TextPane'
 import UnsupportedPane from './panes/unsupported/UnsupportedPane'
 import VideoPane from './panes/video/VideoPane'
 import useStyle from './panes/style'
+import {hasSlotContent} from './_util/slotContent'
 import {useFilePane} from './useFilePane'
 import type {FilePaneKindId, FilePaneRendererProps} from './types'
 
@@ -36,8 +37,24 @@ const PANE_RENDERERS = {
             {...ctx.shared}
         />
     ),
-    fallback: (ctx: PaneRenderContext) => <UnsupportedPane reason="unsupported" {...ctx.shared} />,
+    fallback: (ctx: PaneRenderContext) => <UnsupportedPane {...ctx.shared} />,
 } satisfies Record<FilePaneKindId, (ctx: PaneRenderContext) => unknown>
+
+function renderPane(
+    pane: ReturnType<typeof useFilePane>,
+    shared: PaneShared,
+    fallback: FilePaneRendererProps['fallback'],
+    node: FilePaneRendererProps['node'],
+) {
+    if (pane.paneReason.value || pane.kind.value.id === 'fallback') {
+        const custom = fallback?.(node)
+        if (hasSlotContent(custom)) {
+            return custom
+        }
+        return <UnsupportedPane {...shared} />
+    }
+    return PANE_RENDERERS[pane.kind.value.id]?.({pane, shared}) ?? null
+}
 
 const FilePaneRenderer = defineComponent({
     name: 'LFilePaneRenderer',
@@ -51,6 +68,7 @@ const FilePaneRenderer = defineComponent({
             type: Function as PropType<FilePaneRendererProps['open']>,
             required: true,
         },
+        fallback: Function as PropType<FilePaneRendererProps['fallback']>,
     },
     setup(props) {
         const config = useConfig()
@@ -69,11 +87,9 @@ const FilePaneRenderer = defineComponent({
                 hashId: hashId.value,
                 cssVarCls: cssVarCls.value,
             }
-            const viewer = !showViewer.value
-                ? null
-                : pane.paneReason.value
-                    ? <UnsupportedPane reason={pane.paneReason.value} {...shared} />
-                    : (PANE_RENDERERS[pane.kind.value.id]?.({pane, shared}) ?? null)
+            const viewer = showViewer.value
+                ? renderPane(pane, shared, props.fallback, props.node)
+                : null
             return (
                 <Spin
                     spinning={pane.loading.value}

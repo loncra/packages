@@ -8,7 +8,6 @@ const locale: Locale = {
         locate: '定位文件',
         download: '下载',
         unsupported: '不支持在线打开此文件',
-        tooLarge: '文件过大，请下载后查看',
     },
     FileManager: {
         uploadFile: '上传文件',
@@ -19,7 +18,7 @@ const locale: Locale = {
         deleteConfirmSingle: '确定要删除该记录吗？',
         deleteSuccess: '删除成功',
         save: '保存',
-        unsavedConfirm: '有未保存的修改，确定关闭该文件吗？未保存的内容将丢失。',
+        discardConfirm: '有未保存的修改，确定丢弃并继续吗？',
         nameEmpty: '名称不能为空',
         nameReserved: '名称不能为 . 或 ..',
         nameIllegal: '名称不能包含 / \\ < > " | ? * 及控制字符',

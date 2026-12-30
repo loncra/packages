@@ -19,7 +19,8 @@ import AgentSender from './sender/AgentSender'
 import AgentHub from './hub/AgentHub'
 import {useAgentChat} from './useAgentChat'
 import useStyle, {AGENT_CHAT_PREFIX} from './style'
-import {AGENT_CHAT_PANE} from './constants.ts'
+import {AGENT_CHAT_FILES_SIZE, AGENT_CHAT_PANE} from './constants.ts'
+import WorkspaceFileEditor from './workspace-file-editor'
 
 const AgentChat = defineComponent({
     name: 'LAgent',
@@ -48,6 +49,7 @@ const AgentChat = defineComponent({
             const target = chat.target.value
             const conversation = target?.conversation
             const hasMessages = (conversation?.dataSource.elements.length ?? 0) > 0
+            const showFiles = Boolean(target) && chat.pane.value !== AGENT_CHAT_PANE.HUB
             const cls = (name: string) => `${prefixCls.value}-${name}`
             const rootClass = classNames(
                 prefixCls.value,
@@ -71,8 +73,21 @@ const AgentChat = defineComponent({
                     v-slots={{
                         extra: () => conversation?.name ?? '',
                         default: () => (
-                            <Splitter class={cls('splitter')}>
-                                <SplitterPanel class={cls('side')} defaultSize="20%" min="15%" max="25%">
+                            <Splitter
+                                class={cls('splitter')}
+                                onResize={(sizes: number[]) => chat.applySplitterSizes(sizes, showFiles)}
+                                onCollapse={(collapsed: boolean[], sizes: number[]) => {
+                                    chat.applySplitterCollapse(collapsed, sizes, showFiles)
+                                }}
+                            >
+                                <SplitterPanel
+                                    class={cls('side')}
+                                    size={showFiles ? chat.sideSize.value : undefined}
+                                    defaultSize="17%"
+                                    collapsible={{start: true, end: true,showCollapsibleIcon:true}}
+                                    min="15%"
+                                    max="20%"
+                                >
                                     <AgentConversationList
                                         items={chat.conversations.value}
                                         loading={chat.conversationApi.loading.value}
@@ -85,7 +100,10 @@ const AgentChat = defineComponent({
                                         onUpdate:openKeys={(keys: string[]) => chat.openKeys.value = keys}
                                     />
                                 </SplitterPanel>
-                                <SplitterPanel class={cls('main')}>
+                                <SplitterPanel
+                                    class={cls('main')}
+                                    size={showFiles ? chat.mainSize.value : undefined}
+                                >
                                     {chat.pane.value === AGENT_CHAT_PANE.HUB
                                         ? (
                                             <AgentHub
@@ -146,6 +164,29 @@ const AgentChat = defineComponent({
                                             </div>
                                         )}
                                 </SplitterPanel>
+                                {showFiles && target ? (
+                                    <SplitterPanel
+                                        class={cls('files')}
+                                        size={chat.filesCollapsed.value ? 0 : chat.filesSize.value}
+                                        defaultSize={AGENT_CHAT_FILES_SIZE.DEFAULT}
+                                        min={AGENT_CHAT_FILES_SIZE.MIN}
+                                        max={AGENT_CHAT_FILES_SIZE.MAX}
+                                        collapsible={{start: true, end: true,showCollapsibleIcon:true}}
+                                        destroyOnHidden={false}
+                                    >
+                                        <WorkspaceFileEditor
+                                            ref={chat.workspaceFileRef}
+                                            key={String(target.workspace.id)}
+                                            workspaceId={String(target.workspace.id)}
+                                            sourceOfTruth={chat.filesSourceOfTruth.value!}
+                                            name={target.workspace.name}
+                                            height="100%"
+                                            fallback={chat.host.fileFallback
+                                                ? (node) => chat.host.fileFallback?.({node, workspace: target.workspace})
+                                                : undefined}
+                                        />
+                                    </SplitterPanel>
+                                ) : null}
                             </Splitter>
                         ),
                     }}

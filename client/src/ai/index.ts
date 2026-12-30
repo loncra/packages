@@ -16,3 +16,10 @@ export {ModelSettingService} from './service/modelSettingService.ts'
 export {AiMcpPackageService} from './service/aiMcpPackageService.ts'
 export {AiSkillPackageService} from './service/aiSkillPackageService.ts'
 export {AgentHubService} from './service/agentHubService.ts'
+export type {
+    AgentWorkspacePathBody,
+    AgentWorkspaceRenameBody,
+    AgentWorkspaceNode,
+    AgentWorkspaceContent,
+} from './domain/agent.ts'
+export {AgentWorkspaceService} from './service/agentWorkspaceService.ts'

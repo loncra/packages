@@ -15,6 +15,7 @@ function genAgentChatStyle(token: LoncraStyleToken): CSSInterpolation {
             boxShadow: boxShadowTertiary,
             [`${componentCls}-card-header`]: {
                 flexShrink: 0,
+                marginBottom:0
             },
             [`${componentCls}-card-body`]: {
                 flex: '1 1 0',
@@ -37,6 +38,9 @@ function genAgentChatStyle(token: LoncraStyleToken): CSSInterpolation {
                 height: '100%',
                 minHeight: 0,
                 overflow: 'hidden',
+            },
+            [`${componentCls}-files`]: {
+                padding:0
             },
             [`${componentCls}-column`]: {
                 display: 'flex',

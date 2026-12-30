@@ -13,7 +13,9 @@ export type {
     FileViewSlots,
     FileViewSource,
     FileViewStyles,
+    FileViewTreePanel,
+    FileViewTreePlacement,
     ResolvedFilePaneKind,
 } from './types'
-export {buildFilePaneContext, isTextTooLarge, resolveFilePaneKind} from './filePaneKinds'
+export {buildFilePaneContext, resolveFilePaneKind} from './filePaneKinds'
 export {default as FileTextCodeEditor} from './panes/text/TextCodeEditor'

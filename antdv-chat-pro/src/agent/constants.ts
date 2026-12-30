@@ -15,6 +15,12 @@ export const AGENT_CHAT_PANE = {CHAT: 'chat', HUB: 'hub'} as const
 
 export type AgentChatPane = (typeof AGENT_CHAT_PANE)[keyof typeof AGENT_CHAT_PANE]
 
+export const AGENT_CHAT_FILES_SIZE = {
+    DEFAULT: '24%',
+    MIN: '16%',
+    MAX: '40%',
+} as const
+
 export const DEFAULT_PLUGINS: AgentHubPluginComponent[] = [
     {
         kind: AI_SERVER_PLUGIN_TYPE.MCP,

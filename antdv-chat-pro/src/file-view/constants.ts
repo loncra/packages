@@ -16,4 +16,17 @@ export const TEXT_APPLICATION_SUBTYPE = new Set([
     'xslt',
 ])
 
-export const TEXT_MAX_BYTES = 5 * 1024 * 1024
+export const TEXT_EXT = new Set([
+    'txt', 'md', 'markdown', 'json', 'js', 'mjs', 'cjs', 'jsx', 'ts', 'tsx',
+    'vue', 'css', 'html', 'htm', 'xml', 'yml', 'yaml', 'py', 'java', 'kt',
+    'rs', 'go', 'c', 'h', 'cpp', 'hpp', 'cs', 'sh', 'bash', 'zsh', 'sql',
+    'toml', 'ini', 'cfg', 'conf', 'log', 'csv',
+])
+
+export const FILE_VIEW_TREE_PANEL = {
+    placement: 'left',
+    defaultSize: '30%',
+    min: '0%',
+    max: '50%',
+    collapsed: false,
+} as const

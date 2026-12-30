@@ -29,6 +29,7 @@ const FileTabs = defineComponent({
         },
         tabExtra: Function as PropType<FileTabsProps['tabExtra']>,
         pane: Function as PropType<FileTabsProps['pane']>,
+        fallback: Function as PropType<FileTabsProps['fallback']>,
     },
     setup(props) {
         const config = useConfig()
@@ -112,6 +113,7 @@ const FileTabs = defineComponent({
                                         key={item.key}
                                         node={item.file}
                                         open={() => props.open(item.file as FileViewNode)}
+                                        fallback={props.fallback}
                                     />
                                 )
                             },

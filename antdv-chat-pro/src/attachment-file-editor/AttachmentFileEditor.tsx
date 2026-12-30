@@ -18,6 +18,7 @@ const AttachmentFileEditor = defineComponent({
         name: String,
         height: [String, Number],
         maxHeight: [String, Number],
+        treePanel: Object as PropType<AttachmentFileEditorProps['treePanel']>,
         getIcon: Function as PropType<AttachmentFileEditorProps['getIcon']>,
         prefixCls: String,
         rootClass: String,
@@ -54,6 +55,7 @@ const AttachmentFileEditor = defineComponent({
                         name={props.name}
                         height={fillChildSize(props.height)}
                         maxHeight={fillChildSize(props.maxHeight)}
+                        treePanel={props.treePanel}
                         getIcon={props.getIcon}
                         classes={innerViewClasses(props.classes)}
                         styles={innerViewStyles(props.styles)}

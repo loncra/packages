@@ -94,12 +94,17 @@ export function fileManagerSlots(options: {
     hashId?: string
     cssVarCls?: string
     readonly: boolean
+    fallback?: FileViewSlots['fallback']
 }): FileViewSlots {
+    const fallback = options.fallback
+        ? ({node}: { node: FileViewNode }) => options.fallback?.({node})
+        : undefined
     if (options.readonly) {
-        return {}
+        return {fallback}
     }
     const {locale, write, source, prefixCls, hashId, cssVarCls} = options
     return {
+        fallback,
         title: ({node}) => {
             const current = node as FileManagerNode
             if (!current.editing) {

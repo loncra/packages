@@ -21,6 +21,7 @@ export interface FileManagerProps {
     name?: string
     height?: string | number
     maxHeight?: string | number
+    treePanel?: FileViewProps['treePanel']
     getIcon?: FileViewProps['getIcon']
     prefixCls?: string
     rootClass?: string
@@ -31,6 +32,12 @@ export interface FileManagerProps {
 export interface FileManagerTextEntry {
     dirty: boolean
     save: () => Promise<void>
+}
+
+export interface FileManagerExpose {
+    hasDirty(): boolean
+    confirmDiscard(): Promise<boolean>
+    reload(): Promise<void>
 }
 
 export interface FileManagerRenameTitleProps {

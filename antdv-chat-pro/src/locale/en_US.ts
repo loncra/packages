@@ -8,7 +8,6 @@ const locale: Locale = {
         locate: 'Select opened file',
         download: 'Download',
         unsupported: 'This file cannot be opened in the editor.',
-        tooLarge: 'File is too large. Download it instead.',
     },
     FileManager: {
         uploadFile: 'Upload file',
@@ -19,8 +18,7 @@ const locale: Locale = {
         deleteConfirmSingle: 'Delete this item?',
         deleteSuccess: 'Deleted',
         save: 'Save',
-        unsavedConfirm:
-            'You have unsaved changes. Close this file anyway? Unsaved edits will be lost.',
+        discardConfirm: 'There are unsaved changes. Discard them and continue?',
         nameEmpty: 'Name cannot be empty',
         nameReserved: 'Name cannot be . or ..',
         nameIllegal: 'Name cannot contain / \\ < > " | ? * or control characters',

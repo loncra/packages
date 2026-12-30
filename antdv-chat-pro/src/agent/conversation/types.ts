@@ -1,5 +1,7 @@
+import type {VNodeChild} from 'vue'
 import type {ResolvedAction} from '@loncra/antdv-pro'
 import type {AgentConversationEntity} from '@loncra/client/ai'
+import type {FileViewNode} from '../../file-view'
 
 export interface AgentConversationRecord extends AgentConversationEntity {
     editing?: boolean
@@ -19,6 +21,10 @@ export interface AgentConversationHost {
     onRemove?: (item: AgentConversationRecord) => Promise<boolean>
     onWorkspaceRemoved?: (item: AgentConversationRecord) => void
     workspaceActions?: (api: { refresh: () => Promise<void> }) => ResolvedAction[]
+    fileFallback?: (props: {
+        node: FileViewNode
+        workspace: AgentConversationRecord
+    }) => VNodeChild
 }
 
 export type AgentConversationMenuKey = 'create' | 'rename' | 'delete'

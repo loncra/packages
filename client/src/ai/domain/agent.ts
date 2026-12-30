@@ -1,4 +1,4 @@
-import type {NameValueEnumMetadata, ObjectWriteResult, StringIdEntity} from '../../commons'
+import type {IdValueMetadata, NameValueEnumMetadata, ObjectWriteResult, StringIdEntity} from '../../commons'
 import type {ModelSettingMetadata} from './modelSetting.ts'
 
 export interface AgentConversationEntity extends StringIdEntity {
@@ -35,6 +35,7 @@ export interface AgentMessageEntity extends StringIdEntity {
 export interface SourceOfTruthMetadata {
     ownership: NameValueEnumMetadata<number> | number
     channel: NameValueEnumMetadata<string> | string
+    metadata?: Record<string, unknown>
 }
 
 export interface AgentChatRequestBody {
@@ -88,4 +89,26 @@ export interface AgentChatBasicResponseBody {
 
 export interface AgentChatResponseBody extends AgentChatBasicResponseBody {
     conversation: AgentConversationEntity
+}
+
+export interface AgentWorkspacePathBody {
+    sourceOfTruth: IdValueMetadata<string, SourceOfTruthMetadata>
+    path?: string
+}
+
+export interface AgentWorkspaceRenameBody extends AgentWorkspacePathBody {
+    name: string
+}
+
+export interface AgentWorkspaceNode {
+    path: string
+    name: string
+    dir: boolean
+    size?: number
+}
+
+export interface AgentWorkspaceContent {
+    path: string
+    content: string
+    encoding: string
 }

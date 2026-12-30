@@ -1,6 +1,6 @@
 import {computed, onMounted, onUnmounted, ref, type Ref} from 'vue'
 import useApp from 'antdv-next/dist/app/useApp'
-import {buildFilePaneContext, isTextTooLarge, resolveFilePaneKind} from './filePaneKinds'
+import {buildFilePaneContext, resolveFilePaneKind} from './filePaneKinds'
 import type {FileViewNode, FileViewOpenResult} from './types'
 
 export function useFilePane(node: FileViewNode, open: () => Promise<FileViewOpenResult>) {
@@ -10,7 +10,7 @@ export function useFilePane(node: FileViewNode, open: () => Promise<FileViewOpen
     const src = ref('')
     const content = ref('')
     const loading = ref(false)
-    const paneReason: Ref<'unsupported' | 'tooLarge' | undefined> = ref(undefined)
+    const paneReason: Ref<'unsupported' | undefined> = ref(undefined)
     let objectUrl: string | undefined
 
     function revokeObjectUrl() {
@@ -26,8 +26,7 @@ export function useFilePane(node: FileViewNode, open: () => Promise<FileViewOpen
         content.value = ''
         src.value = ''
         revokeObjectUrl()
-        if (kind.value.id === 'text' && isTextTooLarge(context.value.size)) {
-            paneReason.value = 'tooLarge'
+        if (kind.value.id === 'fallback') {
             return
         }
         loading.value = true

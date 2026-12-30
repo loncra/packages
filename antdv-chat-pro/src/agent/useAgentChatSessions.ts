@@ -29,7 +29,7 @@ type AgentChatHistory = ReturnType<typeof useAgentHistory<AgentSession>>
 export function useAgentChatSessions(options: {
     current: Ref<AgentSession | undefined>
     history: AgentChatHistory
-    beforeActive?: () => Promise<void> | void
+    beforeActive?: (item: AgentConversationRecord) => Promise<boolean> | boolean
     onActive: (session: AgentSession | undefined) => void
     conversationHost?: Partial<AgentConversationHost>
     timeText?: (unix?: number) => string
@@ -64,11 +64,20 @@ export function useAgentChatSessions(options: {
     }
 
     async function openItem(item: AgentConversationRecord): Promise<void> {
-        await options.beforeActive?.()
-        pane.value = AGENT_CHAT_PANE.CHAT
         if (sameSession(item)) {
+            pane.value = AGENT_CHAT_PANE.CHAT
             return
         }
+        const allowed = await options.beforeActive?.(item)
+        if (allowed === false) {
+            if (current.value) {
+                updateMenu(current.value)
+            } else {
+                selectedKeys.value = []
+            }
+            return
+        }
+        pane.value = AGENT_CHAT_PANE.CHAT
         const session = ensureSession(item)
         updateMenu(session)
         current.value = session

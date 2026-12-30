@@ -13,6 +13,7 @@ export interface AttachmentFileEditorProps {
     name?: string
     height?: string | number
     maxHeight?: string | number
+    treePanel?: FileViewProps['treePanel']
     getIcon?: FileViewProps['getIcon']
     prefixCls?: string
     rootClass?: string

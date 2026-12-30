@@ -91,7 +91,7 @@ chat-core     ← antdv-chat-pro
 |---------------------------|---------------------------------------------------------------------------------------|-------------------------------------------------------------------|
 | `antdv-chat-pro/Provider` | 全局配置：包住 `antdv-pro` 的 `Provider`，外面再套一层 `@antdv-next/x` 的 `XProvider` | [说明](./antdv-chat-pro/src/config-provider/README.md)            |
 | `ImChat` 套件             | IM 界面与内部件（气泡、发送器、联系人、群设置、会话列表、历史、通话）                 | [说明](./antdv-chat-pro/src/im/README.md)                         |
-| `AgentChat` 套件          | Agent 界面与内部件（气泡、发送器、会话列表、历史、插件市场）                          | [说明](./antdv-chat-pro/src/agent/README.md)                      |
+| `AgentChat` 套件          | Agent 界面与内部件（气泡、发送器、会话列表、历史、插件市场、工作空间文件栏）          | [说明](./antdv-chat-pro/src/agent/README.md)                      |
 | `BubbleList`              | 气泡列表底座                                                                          | [说明](./antdv-chat-pro/src/bubble-list/README.md)                |
 | `SenderSlotBubbleContent` | 词槽气泡内容                                                                          | [说明](./antdv-chat-pro/src/sender-slot-bubble-content/README.md) |
 | `DraftSender`             | 带草稿的发送器                                                                        | [说明](./antdv-chat-pro/src/draft-sender/README.md)               |

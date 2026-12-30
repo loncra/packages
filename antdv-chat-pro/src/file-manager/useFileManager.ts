@@ -128,7 +128,18 @@ export function useFileManager(options: {
         if (!entries[node.id]?.dirty) {
             return Promise.resolve(true)
         }
-        return options.decide(options.locale().unsavedConfirm)
+        return options.decide(options.locale().discardConfirm)
+    }
+
+    function hasDirty() {
+        return Object.values(entries).some((entry) => entry.dirty)
+    }
+
+    function confirmDiscard() {
+        if (!hasDirty()) {
+            return Promise.resolve(true)
+        }
+        return options.decide(options.locale().discardConfirm)
     }
 
     function download(node: FileViewNode) {
@@ -151,6 +162,8 @@ export function useFileManager(options: {
         register,
         dirty,
         confirmClose,
+        hasDirty,
+        confirmDiscard,
         download,
     }
 }

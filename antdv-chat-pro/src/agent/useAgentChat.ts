@@ -1,20 +1,22 @@
-import {nextTick, onMounted, provide, ref, type SetupContext} from 'vue'
+import {computed, nextTick, onMounted, provide, ref, type SetupContext} from 'vue'
 import type {ChatRole} from '@loncra/chat-core'
 import {appendMessages} from '@loncra/chat-core'
 import {
+    EXECUTE_STATUS_TYPE,
     getEnumValue,
     type IdValueMetadata,
     ResourceServerService,
     type RestResult,
     SYSTEM_ENUM_TYPE,
     SYSTEM_MODULE_NAME,
-    EXECUTE_STATUS_TYPE,
 } from '@loncra/client/commons'
 import {
+    AGENT_WORKSPACE_TYPE_VALUE,
     type AgentChatResponseBody,
     type AgentMessageEntity,
     type AgentStreamTransport,
     CHAT_BUBBLE_TYPE,
+    type SourceOfTruthMetadata,
     type UserPluginInstallResponseBody
 } from '@loncra/client/ai'
 import {useLocale} from '../_util/useLocale'
@@ -22,11 +24,12 @@ import {useAgentHistory} from './history'
 import {useAgentChatSessions} from './useAgentChatSessions'
 import {getConversationRuns, useAgentStream} from './stream/useAgentStream'
 import {AGENT_RESUME_CONTEXT_KEY} from './bubble/useAgentAssistantContent'
-import {AGENT_CHAT_PANE, DEFAULT_PLUGINS} from './constants.ts'
+import {AGENT_CHAT_FILES_SIZE, AGENT_CHAT_PANE, DEFAULT_PLUGINS} from './constants.ts'
 import {isWorkspaceConversation, workspaceSourceOfTruth} from './conversation/useAgentConversations'
 import type {AgentChatSentPayload, AgentSenderExpose} from './sender'
-import type {AgentConversationHost} from './conversation'
+import type {AgentConversationHost, AgentConversationRecord} from './conversation'
 import type {AgentChatEmits, AgentSession, Self} from './types'
+import type {WorkspaceFileEditorExpose} from './workspace-file-editor'
 import type {BubbleListExpose} from '../bubble-list'
 import type {AgentHubPluginComponent, AgentHubPluginOverride, CatalogExtrasCxt} from "./hub/types.ts";
 import {PLUGIN_TYPE_FALLBACK_ICON} from "./hub/constants.ts";
@@ -56,6 +59,32 @@ function buildChatMessages(
         parentId: data.userMessageId,
     }
     return {user: userMessage, assistant: assistantMessage}
+}
+
+function workspaceIdOf(item: AgentConversationRecord): string | undefined {
+    if (AGENT_WORKSPACE_TYPE_VALUE.includes(getEnumValue(item.type))) {
+        return item.id == null ? undefined : String(item.id)
+    }
+    return item.parentId == null ? undefined : String(item.parentId)
+}
+
+function stableWorkspaceSource(
+    workspace: AgentConversationRecord | undefined,
+    cache: {value?: SourceOfTruthMetadata; key: string},
+): SourceOfTruthMetadata | undefined {
+    if (!workspace) {
+        cache.value = undefined
+        cache.key = ''
+        return undefined
+    }
+    const next = workspaceSourceOfTruth(workspace)
+    const key = `${workspace.id == null ? '' : String(workspace.id)}\0${String(next.channel)}\0${String(next.ownership)}`
+    if (cache.value && cache.key === key) {
+        return cache.value
+    }
+    cache.value = next
+    cache.key = key
+    return next
 }
 
 function mergePlugins(base: AgentHubPluginComponent[], overrides: AgentHubPluginOverride[], emit:SetupContext<AgentChatEmits>['emit']): AgentHubPluginComponent[] {
@@ -92,6 +121,11 @@ export function useAgentChat(
     const chatLocale = useLocale('AgentChat')
     const senderRef = ref<AgentSenderExpose>()
     const bubbleListRef = ref<BubbleListExpose>()
+    const workspaceFileRef = ref<WorkspaceFileEditorExpose>()
+    const filesCollapsed = ref(true)
+    const filesSize = ref<string | number>(AGENT_CHAT_FILES_SIZE.DEFAULT)
+    const sideSize = ref<string | number>('20%')
+    const mainSize = ref<string | number>('80%')
     const current = ref<AgentSession>()
     const install = ref<boolean>(false)
     const plugins = mergePlugins(DEFAULT_PLUGINS, props.plugins, emit).map(plugin => {
@@ -146,11 +180,26 @@ export function useAgentChat(
     const sessions = useAgentChatSessions({
         current,
         history,
-        beforeActive: () => senderRef.value?.flush(),
+        beforeActive: async (item) => {
+            await senderRef.value?.flush()
+            const nextWorkspaceId = workspaceIdOf(item)
+            const currentWorkspaceId = current.value
+                ? workspaceIdOf(current.value)
+                : undefined
+            if (nextWorkspaceId && currentWorkspaceId && nextWorkspaceId !== currentWorkspaceId) {
+                return await workspaceFileRef.value?.confirmDiscard() ?? true
+            }
+            return true
+        },
         onActive: onSessionActive,
         conversationHost: props.conversationHost,
         timeText: props.timeText,
     })
+
+    const filesSourceCache = {value: undefined as SourceOfTruthMetadata | undefined, key: ''}
+    const filesSourceOfTruth = computed(() =>
+        stableWorkspaceSource(sessions.target.value?.workspace, filesSourceCache),
+    )
 
     function onSessionActive(session: AgentSession | undefined) {
         stream.disconnectIfRunning()
@@ -191,6 +240,29 @@ export function useAgentChat(
         onSessionActive(session)
     }
 
+    function applySplitterSizes(sizes: number[], withFiles: boolean): void {
+        if (sizes[0] != null) {
+            sideSize.value = sizes[0]
+        }
+        if (!withFiles) {
+            return
+        }
+        if (sizes[1] != null) {
+            mainSize.value = sizes[1]
+        }
+        if (!filesCollapsed.value && sizes[2]) {
+            filesSize.value = sizes[2]
+        }
+    }
+
+    function applySplitterCollapse(collapsed: boolean[], sizes: number[], withFiles: boolean): void {
+        if (!withFiles) {
+            return
+        }
+        filesCollapsed.value = collapsed[2] === true
+        applySplitterSizes(sizes, true)
+    }
+
     onMounted(async () => {
         install.value = true
         void sessions.conversationApi.load()
@@ -219,6 +291,14 @@ export function useAgentChat(
     return {
         senderRef,
         bubbleListRef,
+        workspaceFileRef,
+        filesCollapsed,
+        filesSize,
+        filesSourceOfTruth,
+        sideSize,
+        mainSize,
+        applySplitterSizes,
+        applySplitterCollapse,
         ...sessions,
         applyChatResult,
         plugins,

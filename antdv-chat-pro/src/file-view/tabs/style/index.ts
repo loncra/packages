@@ -10,6 +10,7 @@ function genFileTabsStyle(token: LoncraStyleToken): CSSObject {
         colorTextSecondary,
         paddingXS,
         paddingSM,
+        sizeXL,
         motionDurationMid,
         calc,
     } = token
@@ -74,6 +75,7 @@ function genFileTabsStyle(token: LoncraStyleToken): CSSObject {
         [`${componentCls}-grow`]: {
             flex: 1,
             minWidth: 0,
+            maxWidth: `${calc(sizeXL).mul(4).equal()}`
         },
     }
 }

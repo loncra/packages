@@ -98,13 +98,23 @@ const FileConversation = defineComponent({
                                 align="center"
                                 class={hashed(`${prefixCls.value}-toolbar`)}
                             >
-                                <Flex flex="1" gap="small" align="center">
+                                <Flex
+                                    flex="1"
+                                    gap="small"
+                                    align="center"
+                                    class={hashed(`${prefixCls.value}-toolbar-title`)}
+                                >
                                     {h(ProfileOutlined)}
-                                    <TypographyText ellipsis>
+                                    <TypographyText
+                                        ellipsis
+                                        class={hashed(`${prefixCls.value}-toolbar-name`)}
+                                    >
                                         {props.name || locale.value.untitled}
                                     </TypographyText>
                                 </Flex>
-                                <ActionButton type="text" size="small" actions={actions}/>
+                                <span class={hashed(`${prefixCls.value}-toolbar-actions`)}>
+                                    <ActionButton type="text" size="small" actions={actions}/>
+                                </span>
                             </Flex>
                         ),
                         icon: (node: ConversationNode) => {

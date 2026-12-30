@@ -53,11 +53,22 @@ export interface FileViewStyles {
     panelMain?: CSSProperties
 }
 
+export type FileViewTreePlacement = 'left' | 'right'
+
+export interface FileViewTreePanel {
+    placement?: FileViewTreePlacement
+    defaultSize?: string | number
+    min?: string | number
+    max?: string | number
+    collapsed?: boolean
+}
+
 export interface FileViewProps {
     source: FileViewSource
     name?: string
     height?: string | number
     maxHeight?: string | number
+    treePanel?: FileViewTreePanel
     getIcon?: (node: FileViewNode) => VNodeChild
     confirmClose?: (node: FileViewNode) => Promise<boolean>
     dirty?: (node: FileViewNode) => boolean
@@ -74,6 +85,7 @@ export interface FileViewSlots {
     title?: (props: { node: FileViewNode }) => VNodeChild
     tabExtra?: (props: { node: FileViewNode }) => VNodeChild
     pane?: (props: { node: FileViewNode }) => VNodeChild
+    fallback?: (props: { node: FileViewNode }) => VNodeChild
 }
 
 export interface FileViewExpose {
@@ -110,9 +122,11 @@ export interface FileTabsProps {
     open: (node: FileViewNode) => Promise<FileViewOpenResult>
     tabExtra?: (node: FileViewNode) => VNodeChild
     pane?: (node: FileViewNode) => VNodeChild
+    fallback?: (node: FileViewNode) => VNodeChild
 }
 
 export interface FilePaneRendererProps {
     node: FileViewNode
     open: () => Promise<FileViewOpenResult>
+    fallback?: (node: FileViewNode) => VNodeChild
 }

@@ -190,7 +190,6 @@ export interface FileViewLocale {
     locate: string
     download: string
     unsupported: string
-    tooLarge: string
 }
 
 export interface FileManagerLocale {
@@ -202,7 +201,7 @@ export interface FileManagerLocale {
     deleteConfirmSingle: string
     deleteSuccess: string
     save: string
-    unsavedConfirm: string
+    discardConfirm: string
     nameEmpty: string
     nameReserved: string
     nameIllegal: string

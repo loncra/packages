@@ -1,5 +1,5 @@
 import type {LanguageSupport} from '@codemirror/language'
-import {AUDIO_EXT, IMAGE_EXT, TEXT_APPLICATION_SUBTYPE, TEXT_MAX_BYTES, VIDEO_EXT} from './constants'
+import {AUDIO_EXT, IMAGE_EXT, TEXT_APPLICATION_SUBTYPE, TEXT_EXT, VIDEO_EXT} from './constants'
 import type {FilePaneContext, FileViewNode, ResolvedFilePaneKind} from './types'
 
 function extOf(name: string): string {
@@ -17,10 +17,7 @@ export function buildFilePaneContext(node: FileViewNode): FilePaneContext {
     }
 }
 
-export function resolveFilePaneKind(ctx: FilePaneContext): ResolvedFilePaneKind {
-    if (ctx.ext === 'ts' || ctx.ext === 'tsx') {
-        return {id: 'text', mode: 'edit'}
-    }
+function isMediaKind(ctx: FilePaneContext): ResolvedFilePaneKind | undefined {
     if (ctx.mime.startsWith('image/') || IMAGE_EXT.has(ctx.ext)) {
         return {id: 'image', mode: 'view'}
     }
@@ -30,24 +27,35 @@ export function resolveFilePaneKind(ctx: FilePaneContext): ResolvedFilePaneKind 
     if (ctx.mime.startsWith('audio/') || AUDIO_EXT.has(ctx.ext)) {
         return {id: 'audio', mode: 'view'}
     }
-    if (ctx.mime.startsWith('text/')) {
+    return undefined
+}
+
+function isApplicationTextMime(mime: string): boolean {
+    if (!mime.startsWith('application/')) {
+        return false
+    }
+    const subtype = mime.slice('application/'.length)
+    return TEXT_APPLICATION_SUBTYPE.has(subtype) || subtype.endsWith('+xml') || subtype.endsWith('+json')
+}
+
+export function resolveFilePaneKind(ctx: FilePaneContext): ResolvedFilePaneKind {
+    if (ctx.ext === 'ts' || ctx.ext === 'tsx') {
+        return {id: 'text', mode: 'edit'}
+    }
+    const media = isMediaKind(ctx)
+    if (media) {
+        return media
+    }
+    if (ctx.mime.startsWith('text/') || isApplicationTextMime(ctx.mime)) {
         return {id: 'text', mode: 'edit'}
     }
     if (ctx.mime.startsWith('application/')) {
-        const subtype = ctx.mime.slice('application/'.length)
-        if (TEXT_APPLICATION_SUBTYPE.has(subtype) || subtype.endsWith('+xml') || subtype.endsWith('+json')) {
-            return {id: 'text', mode: 'edit'}
-        }
         return {id: 'fallback', mode: 'view'}
     }
-    if (ctx.mime === '' || ctx.mime === 'application/octet-stream') {
+    if (TEXT_EXT.has(ctx.ext) || ctx.ext === '') {
         return {id: 'text', mode: 'edit'}
     }
     return {id: 'fallback', mode: 'view'}
-}
-
-export function isTextTooLarge(size: number): boolean {
-    return size > TEXT_MAX_BYTES
 }
 
 export async function loadLanguage(ext: string): Promise<LanguageSupport | undefined> {
