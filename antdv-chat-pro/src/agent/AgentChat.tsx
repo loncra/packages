@@ -19,7 +19,7 @@ import AgentSender from './sender/AgentSender'
 import AgentHub from './hub/AgentHub'
 import {useAgentChat} from './useAgentChat'
 import useStyle, {AGENT_CHAT_PREFIX} from './style'
-import {AGENT_CHAT_FILES_SIZE, AGENT_CHAT_PANE} from './constants.ts'
+import {AGENT_CHAT_FILES_SIZE, AGENT_CHAT_PANE, AGENT_CHAT_SIDE_SIZE} from './constants.ts'
 import WorkspaceFileEditor from './workspace-file-editor'
 
 const AgentChat = defineComponent({
@@ -83,10 +83,10 @@ const AgentChat = defineComponent({
                                 <SplitterPanel
                                     class={cls('side')}
                                     size={showFiles ? chat.sideSize.value : undefined}
-                                    defaultSize="17%"
+                                    defaultSize={AGENT_CHAT_SIDE_SIZE.DEFAULT}
                                     collapsible={{start: true, end: true,showCollapsibleIcon:true}}
-                                    min="15%"
-                                    max="20%"
+                                    min={AGENT_CHAT_SIDE_SIZE.MIN}
+                                    max={AGENT_CHAT_SIDE_SIZE.MAX}
                                 >
                                     <AgentConversationList
                                         items={chat.conversations.value}

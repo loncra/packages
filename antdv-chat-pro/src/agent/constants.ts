@@ -15,9 +15,15 @@ export const AGENT_CHAT_PANE = {CHAT: 'chat', HUB: 'hub'} as const
 
 export type AgentChatPane = (typeof AGENT_CHAT_PANE)[keyof typeof AGENT_CHAT_PANE]
 
+export const AGENT_CHAT_SIDE_SIZE = {
+    DEFAULT: '17%',
+    MIN: '15%',
+    MAX: '20%',
+} as const
+
 export const AGENT_CHAT_FILES_SIZE = {
-    DEFAULT: '24%',
-    MIN: '16%',
+    DEFAULT: '30%',
+    MIN: '30%',
     MAX: '40%',
 } as const
 
